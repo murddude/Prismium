@@ -1,0 +1,82 @@
+name: Fork Windows x64
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'fork-v*-windows-preview'
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    name: Windows x64 portable
+    runs-on: windows-2022
+    env:
+      BUILD_PLATFORM: community-fork-windows-x64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Set up MSVC, JDK, vcpkg and Qt
+        uses: ./.github/actions/setup-dependencies
+        with:
+          build-type: Release
+          artifact-name: Fork-Windows-x64
+          vcvars-arch: amd64
+          qt-version: 6.10.2
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake --preset windows_msvc -DVCPKG_TARGET_TRIPLET=x64-windows -DLauncher_UPDATER_GITHUB_REPO= -DLauncher_BUILD_ARTIFACT=
+
+      - name: Build
+        run: cmake --build --preset windows_msvc --config Release --parallel
+
+      - name: Test
+        run: ctest --preset windows_msvc --build-config Release --output-on-failure --no-tests=error
+
+      - name: Package portable launcher
+        shell: pwsh
+        run: |
+          cmake --install build --config Release --prefix portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --install build --config Release --prefix portable --component portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item README.md, LICENSE, COPYING.md -Destination portable
+
+      - name: Verify Windows package
+        shell: pwsh
+        run: |
+          foreach ($file in 'prismlauncher.exe', 'portable.txt', 'Qt6Core.dll', 'jars/NewLaunch.jar') {
+            if (-not (Test-Path "portable/$file" -PathType Leaf)) {
+              throw "Missing packaged file: $file"
+            }
+          }
+          if (-not (Get-ChildItem portable -Recurse -File -Filter qwindows.dll)) {
+            throw 'Missing Qt Windows platform plugin'
+          }
+          $reader = [IO.BinaryReader]::new([IO.File]::OpenRead((Resolve-Path portable/prismlauncher.exe).Path))
+          try {
+            if ($reader.ReadUInt16() -ne 0x5A4D) { throw 'Missing MZ signature' }
+            $reader.BaseStream.Position = 0x3C
+            $reader.BaseStream.Position = $reader.ReadUInt32()
+            if ($reader.ReadUInt32() -ne 0x4550 -or $reader.ReadUInt16() -ne 0x8664) {
+              throw 'Expected an x64 Windows executable'
+            }
+          } finally {
+            $reader.Dispose()
+          }
+
+      - name: Upload Windows x64 portable ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          name: Prism-Launcher-Fork-Windows-x64-Portable
+          path: portable/
+          if-no-files-found: error
