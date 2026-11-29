@@ -168,8 +168,8 @@ class CardSearchModel : public QSortFilterProxyModel {
         auto* instance = static_cast<BaseInstance*>(card.data(InstanceList::InstancePointerRole).value<void*>());
         if (const auto* minecraft = dynamic_cast<MinecraftInstance*>(instance)) {
             auto* profile = minecraft->getPackProfile();
-            for (int row = 0; row < profile->rowCount(); ++row) {
-                const auto component = profile->getComponent(static_cast<size_t>(row));
+            for (int componentRow = 0; componentRow < profile->rowCount(); ++componentRow) {
+                const auto component = profile->getComponent(static_cast<size_t>(componentRow));
                 if (!component || !component->isEnabled())
                     continue;
                 const auto uid = component->getID();
