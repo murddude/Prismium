@@ -45,6 +45,12 @@ cmake --install build
 - Для своего оформления откройте **Папки → Шрифты** или **Папки → Наборы котов**. Публичный архив использует системный шрифт и встроенный фон. Файл [Minecraft Seven с сервера Minecraft](https://resources.download.minecraft.net/3d/3d009535ec7860c29603cd66cdb4db5c8b4aefd2) скачивается без расширения. Если до первого запуска положить файлы под именами `fonts/MinecraftSeven.ttf` и `catpacks/Minecraft Woods.png` в каталог данных, они станут исходным выбором. В уже настроенной копии шрифт и фон выбираются на вкладке **Внешний вид**.
 - Horizon использует клиент из внешнего проекта и зависит от доступности совместимого релиза и ресурсов игры.
 
+## Пробная сборка для Windows 11 x64
+
+После загрузки репозитория на GitHub откройте **Actions → Fork Windows x64 → Run workflow**. Сборка также запускается при отправке тега `fork-v0.1.1-windows-preview`. Workflow собирает проект на Windows, запускает тесты и загружает артефакт `Prism-Launcher-Fork-Windows-x64-Portable`.
+
+Распакуйте ZIP в отдельную папку и откройте `prismlauncher.exe`. Файл `portable.txt` сохраняет данные и сборки в этой папке. При отсутствии библиотек среды выполнения установите [Microsoft Visual C++ Redistributable x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/). Пакет не подписан. Автоматическая установка Horizon рассчитана на Linux x86_64.
+
 ## Лицензия и авторы
 
 Код распространяется по [лицензии проекта](LICENSE). Сведения о сторонних компонентах сохранены в [COPYING.md](COPYING.md). Форк основан на работе авторов [Prism Launcher](https://github.com/PrismLauncher/PrismLauncher), PolyMC и MultiMC. История и исходные уведомления об авторстве сохранены.
