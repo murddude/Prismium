@@ -94,6 +94,8 @@
 #include <QCommandLineParser>
 #include <QDebug>
 #include <QDir>
+#include <QDirIterator>
+#include <QTemporaryDir>
 #include <QFileInfo>
 #include <QProcess>
 #include <QFileOpenEvent>
@@ -648,15 +650,49 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
     }
 
+    // Seed the bundled themes without replacing the user's installed copies.
+    for (const auto& pack : {QStringLiteral("iconthemes/Ore UI"), QStringLiteral("themes/Kanagawa")}) {
+        if (QFileInfo::exists(pack))
+            continue;
+        const QDir source(":/fork-appearance/" + pack);
+        if (!source.exists())
+            continue;
+        const auto parent = QFileInfo(pack).dir();
+        if (!QDir().mkpath(parent.absolutePath()))
+            continue;
+        QTemporaryDir staging(parent.filePath(".fork-theme-XXXXXX"));
+        if (!staging.isValid())
+            continue;
+        QDirIterator files(source.path(), QDir::Files, QDirIterator::Subdirectories);
+        bool copied = true;
+        while (files.hasNext()) {
+            const auto file = files.next();
+            const auto target = staging.filePath(source.relativeFilePath(file));
+            if (!QDir().mkpath(QFileInfo(target).absolutePath()) || !QFile::copy(file, target)) {
+                copied = false;
+                break;
+            }
+        }
+        if (!copied || !QDir().rename(staging.path(), QFileInfo(pack).absoluteFilePath()))
+            qWarning() << "Could not install the bundled appearance pack:" << pack;
+    }
+
+    const bool hasMinecraftFont = QFileInfo("fonts/MinecraftSeven.ttf").isFile();
+    const auto defaultBackground = QFileInfo("catpacks/Minecraft Woods.png").isFile()
+                                       ? QStringLiteral("Minecraft Woods")
+                                       : QFileInfo("catpacks/Вставленное изображение.png").isFile()
+                                             ? QStringLiteral("Вставленное изображение")
+                                             : QStringLiteral("kitteh");
+
     // Initialize application settings
     {
         // Provide a fallback for migration from PolyMC
         m_settings.reset(new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "polymc.cfg", "multimc.cfg" }, this));
 
         // Theming
-        m_settings->registerSetting("IconTheme", QString());
-        m_settings->registerSetting("ApplicationTheme", QString());
-        m_settings->registerSetting("BackgroundCat", QString("kitteh"));
+        m_settings->registerSetting("IconTheme", QStringLiteral("Ore UI"));
+        m_settings->registerSetting("ApplicationTheme", QStringLiteral("Kanagawa"));
+        m_settings->registerSetting("BackgroundCat", defaultBackground);
 
         // Remembered state
         m_settings->registerSetting("LastUsedGroupForNewInstance", QString());
@@ -815,9 +851,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // The cat
         m_settings->registerSetting("EnableCat", true);
-        m_settings->registerSetting("TheCat", false);
+        m_settings->registerSetting("TheCat", true);
         m_settings->registerSetting("CatOpacity", 100);
-        m_settings->registerSetting("CatFit", "fit");
+        m_settings->registerSetting("CatFit", defaultBackground == "kitteh" ? "fit" : "strech");
 
         m_settings->registerSetting("StatusBarVisible", true);
 
@@ -829,7 +865,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("InstanceViewMode", "Grouped");
         m_settings->registerSetting("ShowInstanceDetails", false);
         m_settings->registerSetting("ShowInstanceToolbarPlayTime", false);
-        m_settings->registerSetting("LauncherFont", "");
+        m_settings->registerSetting("LauncherFont", hasMinecraftFont ? QStringLiteral("Minecraft") : QString());
         m_settings->registerSetting("LauncherFontFile", "");
         m_settings->registerSetting("QuickPlayShortcuts", "[]");
         m_settings->registerSetting("FloatingInstancePositions", "{}");
