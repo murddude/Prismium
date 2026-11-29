@@ -37,7 +37,7 @@ jobs:
           cmake --preset windows_msvc -DVCPKG_TARGET_TRIPLET=x64-windows -DLauncher_UPDATER_GITHUB_REPO= -DLauncher_BUILD_ARTIFACT=
 
       - name: Build
-        run: cmake --build --preset windows_msvc --config Release --parallel
+        run: cmake --build --preset windows_msvc --config Release --parallel -- -k 0
 
       - name: Test
         run: ctest --preset windows_msvc --build-config Release --output-on-failure --no-tests=error

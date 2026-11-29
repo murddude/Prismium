@@ -302,8 +302,8 @@ void ExternalResourcesPage::assignGroup()
     }
 
     QSaveFile file(path);
-    const auto data = QJsonDocument(updated).toJson();
-    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
+    const auto encodedGroups = QJsonDocument(updated).toJson();
+    if (!file.open(QIODevice::WriteOnly) || file.write(encodedGroups) != encodedGroups.size() || !file.commit()) {
         QMessageBox::warning(this, tr("Assign Group"), tr("Could not save groups for this instance."));
         return;
     }
