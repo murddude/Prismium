@@ -358,7 +358,7 @@ void JavaWizardWidget::on_javaBrowseBtn_clicked()
 
 void JavaWizardWidget::javaDownloadBtn_clicked()
 {
-    auto jdialog = new Java::InstallDialog({}, nullptr, this);
+    auto jdialog = new Java::InstallDialog({}, nullptr, this, false);
     jdialog->exec();
 }
 

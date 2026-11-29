@@ -36,6 +36,7 @@
  *      limitations under the License.
  */
 
+#include "minecraft/InstanceSnapshots.h"
 #include "ModFolderPage.h"
 #include "minecraft/mod/Resource.h"
 #include "ui/dialogs/ExportToModListDialog.h"
@@ -65,7 +66,6 @@
 
 #include "tasks/ConcurrentTask.h"
 #include "tasks/Task.h"
-#include "ui/dialogs/ProgressDialog.h"
 
 ModFolderPage::ModFolderPage(BaseInstance* inst, ModFolderModel* model, QWidget* parent)
     : ExternalResourcesPage(inst, model, parent), m_model(model)
@@ -162,12 +162,15 @@ void ModFolderPage::removeItems(const QItemSelection& selection)
 
 void ModFolderPage::downloadMods()
 {
+    if (downloadInProgress())
+        return;
+
     if (m_instance->typeName() != "Minecraft") {
         return;  // this is a null instance or a legacy instance
     }
 
     auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
-    if (!profile->getModLoaders().has_value() && handleNoModLoader()) {
+    if (!profile->getSupportedModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
 
@@ -180,39 +183,8 @@ void ModFolderPage::downloadMods()
 
 void ModFolderPage::downloadDialogFinished(int result)
 {
-    if (result != 0) {
-        auto* tasks = new ConcurrentTask(tr("Download Mods"), APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
-        connect(tasks, &Task::failed, [this, tasks](const QString& reason) {
-            CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show();
-            tasks->deleteLater();
-        });
-        connect(tasks, &Task::aborted, [this, tasks]() {
-            CustomMessageBox::selectable(this, tr("Aborted"), tr("Download stopped by user."), QMessageBox::Information)->show();
-            tasks->deleteLater();
-        });
-        connect(tasks, &Task::succeeded, [this, tasks]() {
-            QStringList warnings = tasks->warnings();
-            if (warnings.count()) {
-                CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n'), QMessageBox::Warning)->show();
-            }
-
-            tasks->deleteLater();
-        });
-
-        if (m_downloadDialog) {
-            for (auto& task : m_downloadDialog->getTasks()) {
-                tasks->addTask(task);
-            }
-        } else {
-            qWarning() << "ResourceDownloadDialog vanished before we could collect tasks!";
-        }
-
-        ProgressDialog loadDialog(this);
-        loadDialog.setSkipButton(true, tr("Abort"));
-        loadDialog.execWithTask(tasks);
-
-        m_model->update();
-    }
+    if (result != 0 && m_downloadDialog)
+        queueDownloads(m_downloadDialog->getTasks(), tr("Download Mods"));
     if (m_downloadDialog) {
         m_downloadDialog->deleteLater();
     }
@@ -220,12 +192,15 @@ void ModFolderPage::downloadDialogFinished(int result)
 
 void ModFolderPage::updateMods(bool includeDeps)
 {
+    if (downloadInProgress())
+        return;
+
     if (m_instance->typeName() != "Minecraft") {
         return;  // this is a null instance or a legacy instance
     }
 
     auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
-    if (!profile->getModLoaders().has_value() && handleNoModLoader()) {
+    if (!profile->getSupportedModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
     if (APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
@@ -273,38 +248,15 @@ void ModFolderPage::updateMods(bool includeDeps)
         return;
     }
 
-    if (updateDialog.exec() != 0) {
-        auto* tasks = new ConcurrentTask("Download Mods", APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
-        connect(tasks, &Task::failed, [this, tasks](const QString& reason) {
-            CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show();
-            tasks->deleteLater();
-        });
-        connect(tasks, &Task::aborted, [this, tasks]() {
-            CustomMessageBox::selectable(this, tr("Aborted"), tr("Download stopped by user."), QMessageBox::Information)->show();
-            tasks->deleteLater();
-        });
-        connect(tasks, &Task::succeeded, [this, tasks]() {
-            QStringList warnings = tasks->warnings();
-            if (warnings.count()) {
-                CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n'), QMessageBox::Warning)->show();
-            }
-            tasks->deleteLater();
-        });
-
-        for (const auto& task : updateDialog.getTasks()) {
-            tasks->addTask(task);
-        }
-
-        ProgressDialog loadDialog(this);
-        loadDialog.setSkipButton(true, tr("Abort"));
-        loadDialog.execWithTask(tasks);
-
-        m_model->update();
-    }
+    if (updateDialog.exec() != 0 && InstanceSnapshots::beforeUpdate(this, m_instance, tr("Before updating mods")))
+        queueDownloads(updateDialog.getTasks(), tr("Download Mods"));
 }
 
 void ModFolderPage::deleteModMetadata()
 {
+    if (downloadInProgress())
+        return;
+
     auto selection = m_filterModel->mapSelectionToSource(ui->treeView->selectionModel()->selection()).indexes();
     auto selectionCount = m_model->selectedMods(selection).length();
     if (selectionCount == 0) {
@@ -328,12 +280,15 @@ void ModFolderPage::deleteModMetadata()
 
 void ModFolderPage::changeModVersion()
 {
+    if (downloadInProgress())
+        return;
+
     if (m_instance->typeName() != "Minecraft") {
         return;  // this is a null instance or a legacy instance
     }
 
     auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
-    if (!profile->getModLoaders().has_value() && handleNoModLoader()) {
+    if (!profile->getSupportedModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
     if (APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
@@ -436,7 +391,7 @@ inline bool ModFolderPage::handleNoModLoader()
         if (!dialogAccepted) {
             return true;
         }
-        if (!profile->getModLoaders().has_value()) {
+        if (!profile->getSupportedModLoaders().has_value()) {
             CustomMessageBox::selectable(
                 this, tr("Error"), tr("No mod loader was installed. Please try again."), QMessageBox::Warning)
                 ->show();

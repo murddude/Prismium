@@ -93,9 +93,15 @@
    <addaction name="actionReset_Icon"/>
    <addaction name="separator"/>
    <addaction name="actionCopy_Seed"/>
+   <addaction name="actionAddShortcut"/>
    <addaction name="actionRefresh"/>
    <addaction name="actionView_Folder"/>
   </widget>
+  <action name="actionAddShortcut">
+   <property name="text">
+    <string>Add as shortcut</string>
+   </property>
+  </action>
   <action name="actionAdd">
    <property name="text">
     <string>Add</string>

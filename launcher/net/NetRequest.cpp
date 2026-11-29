@@ -70,7 +70,8 @@ void NetRequest::addValidator(Validator* v)
 
 void NetRequest::executeTask()
 {
-    setStatus(tr("Requesting %1").arg(StringUtils::truncateUrlHumanFriendly(m_url, 80)));
+    const auto name = m_destinationFileName.isEmpty() ? StringUtils::truncateUrlHumanFriendly(m_url, 80) : m_destinationFileName;
+    setStatus(tr("Requesting %1").arg(name));
 
     if (getState() == Task::State::AbortedByUser) {
         qCWarning(logCat) << getUid().toString() << "Attempt to start an aborted Request:" << m_url.toString();
@@ -146,8 +147,8 @@ void NetRequest::onProgress(qint64 bytesReceived, qint64 bytesTotal)
     auto remaining_time_s = (bytesTotal - bytesReceived) / dl_speed_bps;
 
     //: Current amount of bytes downloaded, out of the total amount of bytes in the download
-    QString dl_progress =
-        tr("%1 / %2").arg(StringUtils::humanReadableFileSize(bytesReceived)).arg(StringUtils::humanReadableFileSize(bytesTotal));
+    const auto downloaded = StringUtils::humanReadableFileSize(bytesReceived);
+    const auto dl_progress = bytesTotal > 0 ? tr("%1 / %2").arg(downloaded, StringUtils::humanReadableFileSize(bytesTotal)) : downloaded;
 
     QString dl_speed_str;
     if (elapsed_ms.count() > 0) {

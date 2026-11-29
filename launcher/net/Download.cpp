@@ -83,6 +83,7 @@ auto Download::makeFile(QUrl url, QString path, Options options) -> Download::Pt
     dl->m_url = url;
     dl->setObjectName(QString("FILE:") + url.toString());
     dl->m_options = options;
+    dl->m_destinationFileName = QFileInfo(path).fileName();
     dl->m_sink.reset(new FileSink(path));
     return dl;
 }

@@ -113,6 +113,7 @@ class NetRequest : public Task {
 
     /// source URL
     QUrl m_url;
+    QString m_destinationFileName;
     std::vector<std::unique_ptr<Net::HeaderProxy>> m_headerProxies;
 
     int m_retryCount = 0;

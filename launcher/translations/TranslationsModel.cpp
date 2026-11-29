@@ -163,6 +163,7 @@ struct TranslationsModel::Private {
     QString m_selectedLanguage = g_defaultLangCode;
     std::unique_ptr<QTranslator> m_qtTranslator;
     std::unique_ptr<QTranslator> m_appTranslator;
+    std::unique_ptr<QTranslator> m_forkTranslator;
 
     Net::Download* m_indexTask = nullptr;
     QString m_downloadingTranslation;
@@ -182,6 +183,8 @@ TranslationsModel::TranslationsModel(const QString& path, QObject* parent) : QAb
     d->m_selectedLanguage = APPLICATION->settings()->get("Language").toString();
     FS::ensureFolderPathExists(path);
     reloadLocalFiles();
+    if (findLanguageAsOptional(d->m_selectedLanguage).has_value())
+        selectLanguage(d->m_selectedLanguage);
 
     d->watcher = new QFileSystemWatcher(this);
     connect(d->watcher, &QFileSystemWatcher::directoryChanged, this, &TranslationsModel::translationDirChanged);
@@ -461,6 +464,10 @@ bool TranslationsModel::selectLanguage(QString key) const
     }
 
     // uninstall existing translators if there are any
+    if (d->m_forkTranslator) {
+        QCoreApplication::removeTranslator(d->m_forkTranslator.get());
+        d->m_forkTranslator.reset();
+    }
     if (d->m_appTranslator) {
         QCoreApplication::removeTranslator(d->m_appTranslator.get());
         d->m_appTranslator.reset();
@@ -529,6 +536,13 @@ bool TranslationsModel::selectLanguage(QString key) const
         }
     } else {
         d->m_appTranslator.reset();
+    }
+    if (QLocale(langCode).language() == QLocale::Russian) {
+        auto translator = std::make_unique<POTranslator>(QStringLiteral(":/translations/fork-ru.po"));
+        if (QCoreApplication::installTranslator(translator.get())) {
+            d->m_forkTranslator = std::move(translator);
+            successful = true;
+        }
     }
     d->m_selectedLanguage = langCode;
     return successful;

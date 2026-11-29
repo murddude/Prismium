@@ -80,6 +80,12 @@ void InstanceCreationTask::executeTask()
         }
     }
 
+    if (m_instance->settings()->get("HorizonAutoInstall").toBool() ||
+        !m_instance->settings()->get("HorizonClientPath").toString().isEmpty()) {
+        emitSucceeded();
+        return;
+    }
+
     if (!m_abort) {
         setAbortable(true);
         setAbortButtonText(tr("Skip"));

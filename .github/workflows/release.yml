@@ -9,6 +9,7 @@ permissions: {}
 
 jobs:
   build_release:
+    if: github.repository == 'PrismLauncher/PrismLauncher'
     name: Build Release
     uses: ./.github/workflows/build.yml
     permissions:

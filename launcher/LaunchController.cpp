@@ -37,29 +37,52 @@
 #include "LaunchController.h"
 #include "Application.h"
 #include "launch/steps/PrintServers.h"
+#include "minecraft/HorizonLaunch.h"
+#include "minecraft/HorizonSetupTask.h"
+#include "minecraft/MinecraftInstance.h"
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/AccountList.h"
 
 #include "net/NetUtils.h"
 #include "ui/InstanceWindow.h"
+#include "ui/MainWindow.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/MSALoginDialog.h"
 #include "ui/dialogs/ProfileSelectDialog.h"
 #include "ui/dialogs/ProfileSetupDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
+#include "ui/widgets/DownloadMenu.h"
 
+#include <QDir>
 #include <QInputDialog>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QList>
+#include <QPointer>
+#include <QProcess>
+#include <QTimer>
 #include <QPushButton>
 #include <utility>
 
 #include "BuildConfig.h"
 #include "JavaCommon.h"
+#include "Json.h"
 #include "launch/steps/TextPrint.h"
 #include "tasks/Task.h"
 #include "ui/dialogs/ChooseOfflineNameDialog.h"
 
-LaunchController::LaunchController() = default;
+LaunchController::LaunchController()
+{
+    connect(this, &Task::finished, this, [this] {
+        if (m_horizon) {
+            m_horizonAccountLock.reset();
+            if (m_horizonPlaying)
+                m_instance->setMinecraftRunning(false);
+            m_instance->setRunning(false);
+        }
+    });
+}
 
 void LaunchController::executeTask()
 {
@@ -68,7 +91,17 @@ void LaunchController::executeTask()
         return;
     }
 
-    if (!JavaCommon::checkJVMArgs(m_instance->settings()->get("JvmArgs").toString(), m_parentWidget)) {
+    m_horizon = m_instance->settings()->get("HorizonAutoInstall").toBool() ||
+                !m_instance->settings()->get("HorizonClientPath").toString().isEmpty();
+    if (m_horizon) {
+        m_instance->setRunning(true);
+        if (m_wantedLaunchMode != LaunchMode::Normal) {
+            failHorizon(tr("Horizon requires an online Microsoft account that owns Minecraft: Java Edition."));
+            return;
+        }
+    }
+
+    if (!m_horizon && !JavaCommon::checkJVMArgs(m_instance->settings()->get("JvmArgs").toString(), m_parentWidget)) {
         emitFailed(tr("Invalid Java arguments specified. Please fix this first."));
         return;
     }
@@ -279,12 +312,23 @@ void LaunchController::login()
 {
     decideAccount();
 
+    if (m_horizon && (!m_accountToUse || m_accountToUse->accountType() != AccountType::MSA || !m_accountToUse->ownsMinecraft())) {
+        failHorizon(tr("Horizon requires an online Microsoft account that owns Minecraft: Java Edition."));
+        return;
+    }
+
     LaunchDecision decision = decideLaunchMode();
     while (decision == LaunchDecision::Undecided) {
         decision = decideLaunchMode();
     }
     if (decision == LaunchDecision::Abort) {
         emitAborted();
+        return;
+    }
+
+    if (m_horizon && (m_actualLaunchMode != LaunchMode::Normal || !m_accountToUse ||
+                      m_accountToUse->accountType() != AccountType::MSA || !m_accountToUse->ownsMinecraft())) {
+        failHorizon(tr("Horizon requires an online Microsoft account that owns Minecraft: Java Edition."));
         return;
     }
 
@@ -331,6 +375,8 @@ void LaunchController::login()
         }
     }
 
+    if (m_horizon)
+        m_accountToUse->fillSession(m_session);
     launchInstance();
 }
 
@@ -376,6 +422,24 @@ void LaunchController::launchInstance()
         return;
     }
 
+    if (m_horizon) {
+        if (m_instance->settings()->get("HorizonClientPath").toString().isEmpty()) {
+            auto task = makeShared<HorizonSetupTask>(static_cast<MinecraftInstance*>(m_instance));
+            m_horizonSetup = task;
+            connect(task.get(), &Task::succeeded, this, &LaunchController::launchHorizon);
+            connect(task.get(), &Task::failed, this, &LaunchController::failHorizon);
+            connect(task.get(), &Task::aborted, this, &LaunchController::emitAborted);
+            APPLICATION->showMainWindow()->downloads()->track(
+                task.get(), tr("Installing Horizon"),
+                [instance = QPointer<BaseInstance>(m_instance), account = m_accountToUse] {
+                    return instance && !instance->isRunning() && APPLICATION->launch(instance, LaunchMode::Normal, nullptr, account);
+                });
+            task->start();
+            return;
+        }
+        launchHorizon();
+        return;
+    }
     m_launcher = m_instance->createLaunchTask(m_session, m_targetToJoin);
     if (!m_launcher) {
         emitFailed(tr("Couldn't instantiate a launcher."));
@@ -414,6 +478,112 @@ void LaunchController::launchInstance()
         m_launcher->prependStep(makeShared<TextPrint>(m_launcher, versionString + "\n", MessageLevel::Launcher));
     }
     m_launcher->start();
+}
+
+void LaunchController::failHorizon(const QString& reason)
+{
+    QMessageBox::warning(m_parentWidget, tr("Could not start Horizon"), reason);
+    emitFailed(reason);
+}
+
+void LaunchController::launchHorizon()
+{
+    const auto client = QFileInfo(m_instance->settings()->get("HorizonClientPath").toString()).canonicalFilePath();
+    const auto preparer = Horizon::preparerFor(client);
+    const auto trusted = Json::toStringList(APPLICATION->settings()->get("TrustedHorizonPrograms").toString());
+    const auto clientIdentity = Horizon::executableIdentity(client);
+    const auto preparerIdentity = Horizon::executableIdentity(preparer);
+    if (clientIdentity.isEmpty() || preparerIdentity.isEmpty() || !trusted.contains(clientIdentity) || !trusted.contains(preparerIdentity)) {
+        failHorizon(tr("The Horizon build is missing or has changed. Select the build again when creating a Horizon instance."));
+        return;
+    }
+
+    const auto resources = QFileInfo(m_instance->settings()->get("HorizonResourcesPath").toString());
+    const auto gameDir = QDir(m_instance->gameRoot()).absolutePath();
+    if (!resources.isDir() || !QDir().mkpath(gameDir)) {
+        failHorizon(tr("The Horizon resources or the instance game folder are unavailable."));
+        return;
+    }
+    if (m_session->access_token.isEmpty() || m_session->access_token == "0" || m_session->uuid.isEmpty() || m_session->player_name.isEmpty()) {
+        failHorizon(tr("Horizon requires an online Microsoft account that owns Minecraft: Java Edition."));
+        return;
+    }
+
+    enum class Stage { QueryApi, CheckResources, Play };
+    auto* process = new QProcess(this);
+    m_horizonProcess = process;
+    process->setWorkingDirectory(QFileInfo(client).absolutePath());
+    // The client writes game logs to --home. Never forward session-related output to Prism's log.
+    process->setStandardErrorFile(QProcess::nullDevice());
+    auto* timeout = new QTimer(process);
+    timeout->setSingleShot(true);
+    connect(timeout, &QTimer::timeout, process, &QProcess::kill);
+    connect(process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            failHorizon(tr("Could not run the Horizon client or resource checker."));
+    });
+
+    connect(process, &QProcess::started, this, [this, process] {
+        if (!process->arguments().contains("--session-stdin"))
+            return;
+        m_horizonPlaying = true;
+        m_horizonAccountLock = std::make_unique<UseLock>(m_accountToUse.get());
+        m_instance->setLastLaunch();
+        m_instance->setMinecraftRunning(true);
+        const QJsonObject session{
+            { "name", m_session->player_name }, { "uuid", m_session->uuid }, { "access_token", m_session->access_token }, { "user_type", "msa" }
+        };
+        process->write(QJsonDocument(session).toJson(QJsonDocument::Compact));
+        process->closeWriteChannel();
+        m_session.reset();
+    });
+
+    connect(process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
+            [this, process, timeout, client, preparer, resourcesPath = resources.canonicalFilePath(), gameDir,
+             stage = Stage::QueryApi](int exitCode, QProcess::ExitStatus status) mutable {
+        timeout->stop();
+        if (m_horizonAborted) {
+            emitAborted();
+            return;
+        }
+        const bool succeeded = status == QProcess::NormalExit && exitCode == 0;
+        switch (stage) {
+            case Stage::QueryApi: {
+                const auto reply = QJsonDocument::fromJson(process->readAllStandardOutput()).object();
+                QSet<QString> options;
+                for (const auto& option : reply.value("options").toArray())
+                    options.insert(option.toObject().value("name").toString());
+                if (!succeeded || !reply.value("launch_api").toString().startsWith("0.1.") ||
+                    !options.contains("--resources") || !options.contains("--game-dir") ||
+                    !options.contains("--home") || !options.contains("--session-stdin")) {
+                    failHorizon(tr("The selected build does not support the Horizon Launch API required by Prism."));
+                    return;
+                }
+                stage = Stage::CheckResources;
+                timeout->start(30000);
+                process->start(preparer, { "--check", "--output", resourcesPath });
+                return;
+            }
+            case Stage::CheckResources:
+                process->readAllStandardOutput();
+                if (!succeeded) {
+                    failHorizon(tr("The Horizon resources are incomplete or outdated. Prepare them again with horizon-prepare from this build."));
+                    return;
+                }
+                stage = Stage::Play;
+                process->setStandardOutputFile(QProcess::nullDevice());
+                process->start(client, { "--resources", resourcesPath, "--game-dir", gameDir, "--home", gameDir, "--session-stdin" });
+                return;
+            case Stage::Play:
+                if (succeeded)
+                    emitSucceeded();
+                else
+                    failHorizon(tr("Horizon exited with code %1. Check the logs and crash-reports folders in %2.").arg(exitCode).arg(gameDir));
+                return;
+        }
+    });
+    timeout->start(10000);
+    process->start(client, { "--launch-api" });
 }
 
 void LaunchController::readyForLaunch()
@@ -473,14 +643,27 @@ void LaunchController::onFailed(QString reason)
 
 void LaunchController::onProgressRequested(Task* task) const
 {
-    ProgressDialog progDialog(m_parentWidget);
-    progDialog.setSkipButton(true, tr("Abort"));
+    APPLICATION->showMainWindow()->downloads()->track(task, tr("Preparing %1").arg(m_instance->name()),
+                                                      [instance = QPointer<BaseInstance>(m_instance), mode = m_wantedLaunchMode,
+                                                       target = m_targetToJoin, account = m_accountToUse, offlineName = m_offlineName] {
+                                                          return instance && !instance->isRunning() && !DownloadMenu::isBusy(instance) &&
+                                                                 APPLICATION->launch(instance, mode, target, account, offlineName);
+                                                      });
     m_launcher->proceed();
-    progDialog.execWithTask(task);
 }
 
 bool LaunchController::abort()
 {
+    if (m_horizon) {
+        if (m_horizonSetup && m_horizonSetup->isRunning())
+            return m_horizonSetup->abort();
+        if (!m_horizonProcess || m_horizonProcess->state() == QProcess::NotRunning)
+            return false;
+        m_horizonAborted = true;
+        m_horizonProcess->terminate();
+        QTimer::singleShot(3000, m_horizonProcess, &QProcess::kill);
+        return true;
+    }
     if (!m_launcher) {
         return true;
     }

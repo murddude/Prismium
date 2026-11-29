@@ -37,6 +37,7 @@
 
 #include <QCache>
 #include <QLineEdit>
+#include <QHash>
 #include <QListView>
 #include <QScrollBar>
 #include <functional>
@@ -79,6 +80,7 @@ class InstanceView : public QAbstractItemView {
 
     int spacing() const { return m_spacing; };
     void setPaintCat(bool visible);
+    void setFloating(bool enabled);
 
    public slots:
     virtual void updateGeometries() override;
@@ -116,6 +118,13 @@ class InstanceView : public QAbstractItemView {
    private:
     friend struct VisualGroup;
     QList<VisualGroup*> m_groups;
+    bool m_floating = false;
+    QHash<QString, QRect> m_floatingRects;
+    QPoint m_dragHotSpot;
+
+    void layoutFloatingInstances();
+    void saveFloatingPositions(const QString& movedId, const QPoint& topLeft);
+    QModelIndex moveFloatingCursor(CursorAction action, const QModelIndex& current) const;
 
     visibilityFunction m_fVisibility;
 

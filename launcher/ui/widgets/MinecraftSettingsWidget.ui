@@ -551,6 +551,13 @@ It is most likely you will need to change the path - please refer to the mod's w
                 </property>
                </widget>
               </item>
+              <item>
+               <widget class="QCheckBox" name="risugami">
+                <property name="text">
+                 <string>Risugami’s ModLoader</string>
+                </property>
+               </widget>
+              </item>
              </layout>
             </widget>
            </item>

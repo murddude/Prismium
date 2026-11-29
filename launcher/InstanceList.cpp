@@ -48,6 +48,7 @@
 #include <QTimer>
 #include <QUuid>
 
+#include "Application.h"
 #include "BaseInstance.h"
 #include "ExponentialSeries.h"
 #include "FileSystem.h"
@@ -57,6 +58,8 @@
 #include "WatchLock.h"
 #include "minecraft/MinecraftInstance.h"
 #include "settings/INISettingsObject.h"
+#include "settings/Setting.h"
+#include "ui/widgets/DownloadMenu.h"
 
 #ifdef Q_OS_WIN32
 #include <windows.h>
@@ -532,6 +535,8 @@ InstanceList::InstListError InstanceList::loadList()
         };
         for (auto& removedItem : deadList) {
             auto instPtr = removedItem.first;
+            if (DownloadMenu::isBusy(instPtr))
+                continue;
             instPtr->invalidate();
             currentItem = removedItem.second;
             if (back_bookmark == -1) {
@@ -875,6 +880,13 @@ void InstanceList::instanceDirContentsChanged(const QString& path)
 void InstanceList::on_InstFolderChanged([[maybe_unused]] const Setting& setting, QVariant value)
 {
     QString newInstDir = QDir(value.toString()).canonicalPath();
+    if (newInstDir != m_instDir && APPLICATION->hasActiveDownloads()) {
+        QTimer::singleShot(1000, this, [this] {
+            auto setting = m_globalSettings->getSetting("InstanceDir");
+            on_InstFolderChanged(*setting, setting->get());
+        });
+        return;
+    }
     if (newInstDir != m_instDir) {
         if (m_groupsLoaded) {
             saveGroupList();
@@ -1024,6 +1036,41 @@ QString InstanceList::getStagedInstancePath()
     return result;
 }
 
+bool InstanceList::replaceWithSnapshot(const QString& id, const QString& restored)
+{
+    auto* current = getInstanceById(id);
+    const int row = getInstIndex(current);
+    if (row < 0 || current->isRunning() || DownloadMenu::isBusy(current) ||
+        !QFileInfo::exists(QDir(restored).filePath("instance.cfg")))
+        return false;
+
+    current->saveNow();
+    const auto root = current->instanceRoot();
+    const auto backup = QFileInfo(restored).dir().filePath("original");
+    WatchLock lock(m_watcher, m_instDir);
+    if (!QDir().rename(root, backup))
+        return false;
+    if (!QDir().rename(restored, root)) {
+        if (!QDir().rename(backup, root)) {
+            qCritical() << "Could not put the original instance back after restoring a snapshot:" << backup;
+            // The independently persisted recovery snapshot still contains all original files.
+        }
+        return false;
+    }
+
+    auto replacement = loadInstance(id);
+    replacement->settings()->set("totalTimePlayed", static_cast<qlonglong>(current->totalTimePlayed()));
+    replacement->settings()->set("lastTimePlayed", static_cast<qlonglong>(current->lastTimePlayed()));
+    auto previous = std::move(m_instances.at(row));
+    m_instances.at(row) = std::move(replacement);
+    connect(m_instances.at(row).get(), &BaseInstance::propertiesChanged, this, &InstanceList::propertiesChanged);
+    previous->invalidate();
+    emit dataChanged(index(row), index(row));
+    updateTotalPlayTime();
+    emit instanceSelectRequest(id);
+    return true;
+}
+
 bool InstanceList::commitStagedInstance(const QString& path,
                                         const InstanceName& instanceName,
                                         QString groupName,
@@ -1038,6 +1085,9 @@ bool InstanceList::commitStagedInstance(const QString& path,
 
     if (should_override) {
         instID = commiting.originalInstanceID();
+        auto* instance = getInstanceById(instID);
+        if (DownloadMenu::isBusy(instance) && !DownloadMenu::ownsInstance(instance, &commiting))
+            return false;
     } else {
         instID = FS::DirNameFromString(instanceName.modifiedName(), m_instDir);
     }

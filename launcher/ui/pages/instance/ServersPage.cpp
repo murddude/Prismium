@@ -36,6 +36,7 @@
  */
 
 #include "ServersPage.h"
+#include "ui/widgets/QuickPlayModel.h"
 #include "Application.h"
 #include "ServerPingTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -112,6 +113,7 @@ struct Server {
     QByteArray m_icon;
 
     // Data - temporary
+    QString m_version;
     std::optional<int> m_currentPlayers;  // nullopt if not calculated/calculating
 };
 
@@ -380,6 +382,7 @@ class ServersModel : public QAbstractListModel {
             return;
         }
         server->m_address = address;
+        server->m_version.clear();
         emit dataChanged(index(row, 0), index(row, COLUMN_COUNT - 1));
         scheduleSave();
     }
@@ -446,10 +449,11 @@ class ServersModel : public QAbstractListModel {
             m_currentQueryTask->addTask(Task::Ptr(task));
 
             // Update the model when the task is done
-            connect(task, &Task::finished, this, [this, task, row]() {
-                if (m_servers.size() < row)
+            connect(task, &Task::finished, this, [this, task, row, address = server.m_address] {
+                if (row >= m_servers.size() || m_servers[row].m_address != address)
                     return;
                 m_servers[row].m_currentPlayers = task->m_outputOnlinePlayers;
+                m_servers[row].m_version = task->m_outputVersion;
                 emit dataChanged(index(row, 0), index(row, COLUMN_COUNT - 1));
             });
             row++;
@@ -551,6 +555,10 @@ class ServersModel : public QAbstractListModel {
 ServersPage::ServersPage(BaseInstance* inst, QWidget* parent) : QMainWindow(parent), ui(new Ui::ServersPage)
 {
     ui->setupUi(this);
+    connect(ui->actionAddShortcut, &QAction::triggered, this, [this] {
+        if (const auto* server = m_model->at(currentServer))
+            QuickPlayModel::addShortcut(this, m_inst, server->m_name, server->m_address.trimmed(), false, server->m_version);
+    });
     m_inst = inst;
     m_model = new ServersModel(inst->gameRoot(), this);
     ui->serversView->setIconSize(QSize(64, 64));
@@ -677,6 +685,7 @@ void ServersPage::updateState()
     ui->actionMove_Up->setEnabled(serverEditEnabled);
     ui->actionRemove->setEnabled(serverEditEnabled);
     ui->actionJoin->setEnabled(serverEditEnabled);
+    ui->actionAddShortcut->setEnabled(server != nullptr);
 
     if (server) {
         ui->addressLine->setText(server->m_address);

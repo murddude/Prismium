@@ -10,6 +10,8 @@
 #include <QSortFilterProxyModel>
 #include <QTreeView>
 
+#include <functional>
+
 #include "Resource.h"
 
 #include "BaseInstance.h"
@@ -164,18 +166,16 @@ class ResourceFolderModel : public QAbstractListModel {
     void loadColumns(QTreeView* tree);
     QMenu* createHeaderContextMenu(QTreeView* tree);
 
-    /** This creates a proxy model to filter / sort the model for a UI.
-     *
-     *  The actual comparisons and filtering are done directly by the Resource, so to modify behavior go there instead!
-     */
-    QSortFilterProxyModel* createFilterProxyModel(QObject* parent = nullptr);
-
     SortType columnToSortKey(size_t column) const;
     QList<QHeaderView::ResizeMode> columnResizeModes() const { return m_column_resize_modes; }
 
     class ProxyModel : public QSortFilterProxyModel {
        public:
         explicit ProxyModel(QObject* parent = nullptr) : QSortFilterProxyModel(parent) {}
+        void setResourceFilter(std::function<bool(const Resource&)> filter);
+
+       private:
+        std::function<bool(const Resource&)> m_resourceFilter;
 
        protected:
         bool filterAcceptsRow(int source_row, const QModelIndex& source_parent) const override;

@@ -50,6 +50,7 @@ class PageModel;
 class QLabel;
 class QListView;
 class QLineEdit;
+class QToolButton;
 class QStackedLayout;
 class QGridLayout;
 
@@ -65,6 +66,7 @@ class PageContainer : public QWidget, public BasePageContainer {
     void addButtons(QLayout* buttons);
 
     void useSidebarStyle(bool sidebar);
+    void enableSearch();
 
     /*
      * Save any unsaved state and prepare to be closed.
@@ -118,4 +120,6 @@ class PageContainer : public QWidget, public BasePageContainer {
     QListView* m_pageList;
     QLabel* m_header;
     QGridLayout* m_layout;
+    QLineEdit* m_search = nullptr;
+    QToolButton* m_searchButton = nullptr;
 };

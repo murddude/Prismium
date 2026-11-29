@@ -33,6 +33,7 @@
  *      limitations under the License.
  */
 
+#include "ui/widgets/QuickPlayModel.h"
 #include "InstanceView.h"
 
 #include <QAccessible>
@@ -40,6 +41,9 @@
 #include <QCache>
 #include <QDrag>
 #include <QFont>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QListView>
 #include <QMimeData>
 #include <QMouseEvent>
@@ -47,6 +51,7 @@
 #include <QPersistentModelIndex>
 #include <QScrollBar>
 #include <QtMath>
+#include <limits>
 
 #include "VisualGroup.h"
 #include "ui/themes/CatPainter.h"
@@ -144,8 +149,86 @@ inline bool operator<(const LocaleString& lhs, const LocaleString& rhs)
     return (QString::localeAwareCompare(lhs, rhs) < 0);
 }
 
+void InstanceView::setFloating(bool enabled)
+{
+    if (m_floating == enabled)
+        return;
+    m_floating = enabled;
+    setHorizontalScrollBarPolicy(enabled ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff);
+    m_currentItemsPerRow = calculateItemsPerRow();
+    horizontalScrollBar()->setValue(0);
+    verticalScrollBar()->setValue(0);
+    updateGeometries();
+    if (currentIndex().isValid())
+        scrollTo(currentIndex());
+}
+
+void InstanceView::layoutFloatingInstances()
+{
+    m_floatingRects.clear();
+    const auto saved =
+        QJsonDocument::fromJson(APPLICATION->settings()->get("FloatingInstancePositions").toString().toUtf8()).object();
+    QStyleOptionViewItem option;
+    initViewItemOption(&option);
+    QRegion occupied;
+    QList<QModelIndex> unplaced;
+    QSize grid(itemWidth(), 1);
+    for (int row = 0; row < model()->rowCount(); ++row) {
+        auto index = model()->index(row, 0);
+        const auto size = itemDelegate()->sizeHint(option, index);
+        grid = grid.expandedTo(size);
+        const auto id = index.data(InstanceList::InstanceIDRole).toString();
+        const auto position = saved.value(id).toArray();
+        if (position.size() != 2) {
+            unplaced.append(index);
+            continue;
+        }
+        const QPoint topLeft(qBound(0, position.at(0).toInt(), 1000000), qBound(0, position.at(1).toInt(), 1000000));
+        const QRect rect(topLeft, size);
+        m_floatingRects.insert(id, rect);
+        occupied += rect;
+    }
+
+    const int columns = qMax(1, viewport()->width() / (grid.width() + m_spacing));
+    int slot = 0;
+    for (const auto& index : unplaced) {
+        QRect rect;
+        const auto size = itemDelegate()->sizeHint(option, index);
+        do {
+            rect = QRect(QPoint(m_spacing + slot % columns * (grid.width() + m_spacing),
+                                m_spacing + slot / columns * (grid.height() + m_spacing)), size);
+            ++slot;
+        } while (occupied.intersects(rect));
+
+        m_floatingRects.insert(index.data(InstanceList::InstanceIDRole).toString(), rect);
+        occupied += rect;
+    }
+}
+
+void InstanceView::saveFloatingPositions(const QString& movedId, const QPoint& topLeft)
+{
+    if (!m_floatingRects.contains(movedId))
+        return;
+    m_floatingRects[movedId].moveTopLeft(topLeft);
+    auto positions = QJsonDocument::fromJson(APPLICATION->settings()->get("FloatingInstancePositions").toString().toUtf8()).object();
+    for (auto it = m_floatingRects.cbegin(); it != m_floatingRects.cend(); ++it)
+        positions.insert(it.key(), QJsonArray{ it->x(), it->y() });
+    APPLICATION->settings()->set("FloatingInstancePositions", QString::fromUtf8(QJsonDocument(positions).toJson(QJsonDocument::Compact)));
+}
+
 void InstanceView::updateScrollbar()
 {
+    if (m_floating) {
+        QRect content;
+        for (const auto& rect : m_floatingRects)
+            content = content.united(rect);
+        horizontalScrollBar()->setPageStep(viewport()->width());
+        verticalScrollBar()->setPageStep(viewport()->height());
+        horizontalScrollBar()->setRange(0, qMax(0, content.right() + m_spacing - viewport()->width()));
+        verticalScrollBar()->setRange(0, qMax(0, content.bottom() + m_spacing - viewport()->height()));
+        return;
+    }
+    horizontalScrollBar()->setRange(0, 0);
     int previousScroll = verticalScrollBar()->value();
     if (m_groups.isEmpty()) {
         verticalScrollBar()->setRange(0, 0);
@@ -179,6 +262,18 @@ void InstanceView::updateScrollbar()
 void InstanceView::updateGeometries()
 {
     m_geometryCache.clear();
+
+    if (!model())
+        return;
+    if (m_floating) {
+        qDeleteAll(m_groups);
+        m_groups.clear();
+        m_pressedCategory = nullptr;
+        layoutFloatingInstances();
+        updateScrollbar();
+        viewport()->update();
+        return;
+    }
 
     QMap<LocaleString, VisualGroup*> cats;
 
@@ -333,7 +428,7 @@ void InstanceView::mouseMoveEvent(QMouseEvent* event)
         topLeft = m_pressedPosition - offset();
         if ((topLeft - event->pos()).manhattanLength() > QApplication::startDragDistance()) {
             m_pressedIndex = QModelIndex();
-            startDrag(model()->supportedDragActions());
+            startDrag(Qt::MoveAction);
             setState(NoState);
             stopAutoScroll();
         }
@@ -526,10 +621,9 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
         option.rect = backup;
     }
 
-    for (int i = 0; i < model()->rowCount(); ++i) {
-        const QModelIndex index = model()->index(i, 0);
+    auto paintItem = [&](const QModelIndex& index) {
         if (isIndexHidden(index)) {
-            continue;
+            return;
         }
         Qt::ItemFlags flags = index.flags();
         option.rect = visualRect(index);
@@ -539,12 +633,18 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
         } else {
             option.state &= ~QStyle::State_Selected;
         }
-        option.state |= (index == currentIndex()) ? QStyle::State_HasFocus : QStyle::State_None;
-        if (!(flags & Qt::ItemIsEnabled)) {
-            option.state &= ~QStyle::State_Enabled;
-        }
+        option.state.setFlag(QStyle::State_HasFocus, index == currentIndex());
+        option.state.setFlag(QStyle::State_Enabled, flags & Qt::ItemIsEnabled);
         itemDelegate()->paint(&painter, option, index);
+    };
+    const auto current = currentIndex();
+    for (int row = 0; row < model()->rowCount(); ++row) {
+        const auto index = model()->index(row, 0);
+        if (!m_floating || index != current)
+            paintItem(index);
     }
+    if (m_floating && current.isValid())
+        paintItem(current);
 
     /*
      * Drop indicators for manual reordering...
@@ -580,6 +680,10 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 
 void InstanceView::resizeEvent([[maybe_unused]] QResizeEvent* event)
 {
+    if (m_floating) {
+        updateGeometries();
+        return;
+    }
     int newItemsPerRow = calculateItemsPerRow();
     if (newItemsPerRow != m_currentItemsPerRow) {
         m_currentCursorColumn = -1;
@@ -635,6 +739,15 @@ void InstanceView::dropEvent(QDropEvent* event)
 
     if (event->source() == this) {
         if (event->possibleActions() & Qt::MoveAction) {
+            if (m_floating && mimedata->hasFormat("application/x-instanceid")) {
+                const auto point = event->position().toPoint() + offset() - m_dragHotSpot;
+                saveFloatingPositions(QString::fromUtf8(mimedata->data("application/x-instanceid")),
+                                      QPoint(qMax(0, point.x()), qMax(0, point.y())));
+                event->setDropAction(Qt::MoveAction);
+                event->accept();
+                updateGeometries();
+                return;
+            }
             std::pair<VisualGroup*, VisualGroup::HitResults> dropPos = rowDropPos(event->position().toPoint());
             const VisualGroup* group = dropPos.first;
             auto hitResult = dropPos.second;
@@ -644,8 +757,8 @@ void InstanceView::dropEvent(QDropEvent* event)
                 return;
             }
             auto instanceId = QString::fromUtf8(mimedata->data("application/x-instanceid"));
-            auto instanceList = APPLICATION->instances();
-            instanceList->setInstanceGroup(instanceId, group->text);
+            if (!QuickPlayModel::moveToGroup(instanceId, group->text))
+                APPLICATION->instances()->setInstanceGroup(instanceId, group->text);
             event->setDropAction(Qt::MoveAction);
             event->accept();
 
@@ -685,7 +798,8 @@ void InstanceView::startDrag(Qt::DropActions supportedActions)
     QDrag* drag = new QDrag(this);
     drag->setPixmap(pixmap);
     drag->setMimeData(mimeData);
-    drag->setHotSpot(m_pressedPosition - rect.topLeft());
+    m_dragHotSpot = m_pressedPosition - rect.topLeft();
+    drag->setHotSpot(m_dragHotSpot);
     Qt::DropAction defaultDropAction = Qt::IgnoreAction;
     if (this->defaultDropAction() != Qt::IgnoreAction && (supportedActions & this->defaultDropAction())) {
         defaultDropAction = this->defaultDropAction();
@@ -708,6 +822,9 @@ QRect InstanceView::geometryRect(const QModelIndex& index) const
     if (!index.isValid() || isIndexHidden(index) || index.column() > 0) {
         return QRect();
     }
+
+    if (m_floating)
+        return m_floatingRects.value(index.data(InstanceList::InstanceIDRole).toString());
 
     int row = index.row();
     if (m_geometryCache.contains(row)) {
@@ -734,7 +851,11 @@ QModelIndex InstanceView::indexAt(const QPoint& point) const
 {
     const_cast<InstanceView*>(this)->executeDelayedItemsLayout();
 
-    for (int i = 0; i < model()->rowCount(); ++i) {
+    const int count = model()->rowCount();
+    if (m_floating && visualRect(currentIndex()).contains(point))
+        return currentIndex();
+    for (int row = 0; row < count; ++row) {
+        const int i = m_floating ? count - 1 - row : row;
         QModelIndex index = model()->index(i, 0);
         if (visualRect(index).contains(point)) {
             return index;
@@ -746,6 +867,12 @@ QModelIndex InstanceView::indexAt(const QPoint& point) const
 void InstanceView::setSelection(const QRect& rect, const QItemSelectionModel::SelectionFlags commands)
 {
     executeDelayedItemsLayout();
+
+    if (m_floating && selectionMode() == SingleSelection) {
+        selectionModel()->select(indexAt(rect.center()), commands);
+        viewport()->update();
+        return;
+    }
 
     for (int i = 0; i < model()->rowCount(); ++i) {
         QModelIndex index = model()->index(i, 0);
@@ -827,9 +954,40 @@ QRegion InstanceView::visualRegionForSelection(const QItemSelection& selection) 
     return region;
 }
 
+QModelIndex InstanceView::moveFloatingCursor(CursorAction action, const QModelIndex& current) const
+{
+    const int last = model()->rowCount() - 1;
+    if (action == MoveHome || !current.isValid())
+        return model()->index(0, 0);
+    if (action == MoveEnd)
+        return model()->index(last, 0);
+    if (action == MoveNext || action == MovePrevious)
+        return model()->index(qBound(0, current.row() + (action == MoveNext ? 1 : -1), last), 0);
+
+    const auto center = geometryRect(current).center();
+    auto nearest = current;
+    qint64 best = std::numeric_limits<qint64>::max();
+    for (int row = 0; row <= last; ++row) {
+        auto candidate = model()->index(row, 0);
+        const auto delta = geometryRect(candidate).center() - center;
+        if ((action == MoveLeft && delta.x() >= 0) || (action == MoveRight && delta.x() <= 0) ||
+            ((action == MoveUp || action == MovePageUp) && delta.y() >= 0) ||
+            ((action == MoveDown || action == MovePageDown) && delta.y() <= 0))
+            continue;
+        const qint64 distance = qint64(delta.x()) * delta.x() + qint64(delta.y()) * delta.y();
+        if (candidate != current && distance < best) {
+            best = distance;
+            nearest = candidate;
+        }
+    }
+    return nearest;
+}
+
 QModelIndex InstanceView::moveCursor(QAbstractItemView::CursorAction cursorAction, Qt::KeyboardModifiers modifiers)
 {
     auto current = currentIndex();
+    if (m_floating)
+        return moveFloatingCursor(cursorAction, current);
     if (!current.isValid()) {
         return current;
     }
@@ -991,6 +1149,12 @@ void InstanceView::scrollTo(const QModelIndex& index, ScrollHint hint)
         return;
     }
 
+    if (m_floating) {
+        if (rect.left() < 0)
+            horizontalScrollBar()->setValue(horizontalOffset() + rect.left());
+        else if (rect.right() >= viewport()->width())
+            horizontalScrollBar()->setValue(horizontalOffset() + rect.right() + 1 - viewport()->width());
+    }
     verticalScrollBar()->setValue(verticalScrollToValue(index, rect, hint));
 }
 

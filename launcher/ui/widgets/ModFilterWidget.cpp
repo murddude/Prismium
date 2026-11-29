@@ -155,6 +155,7 @@ ModFilterWidget::ModFilterWidget(MinecraftInstance* instance, bool extended)
     connect(ui->legacyFabric, &QCheckBox::stateChanged, this, &ModFilterWidget::onLoadersFilterChanged);
     connect(ui->ornithe, &QCheckBox::stateChanged, this, &ModFilterWidget::onLoadersFilterChanged);
     connect(ui->rift, &QCheckBox::stateChanged, this, &ModFilterWidget::onLoadersFilterChanged);
+    connect(ui->risugami, &QCheckBox::stateChanged, this, &ModFilterWidget::onLoadersFilterChanged);
 
     connect(ui->showMoreButton, &QPushButton::clicked, this, &ModFilterWidget::onShowMoreClicked);
 
@@ -228,14 +229,7 @@ void ModFilterWidget::prepareBasicFilter()
     if (m_instance) {
         m_filter->hideInstalled = false;
         m_filter->side = ModPlatform::Side::NoSide;  // or "both"
-        ModPlatform::ModLoaderTypes loaders;
-        if (m_instance->settings()->get("OverrideModDownloadLoaders").toBool()) {
-            for (auto loader : Json::toStringList(m_instance->settings()->get("ModDownloadLoaders").toString())) {
-                loaders |= ModPlatform::getModLoaderFromString(loader);
-            }
-        } else {
-            loaders = m_instance->getPackProfile()->getSupportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
-        }
+        const auto loaders = m_instance->getPackProfile()->getSupportedModLoaders().value_or(ModPlatform::ModLoaderTypes{});
         ui->neoForge->setChecked(loaders & ModPlatform::NeoForge);
         ui->forge->setChecked(loaders & ModPlatform::Forge);
         ui->fabric->setChecked(loaders & ModPlatform::Fabric);
@@ -246,6 +240,7 @@ void ModFilterWidget::prepareBasicFilter()
         ui->legacyFabric->setChecked(loaders & ModPlatform::LegacyFabric);
         ui->ornithe->setChecked(loaders & ModPlatform::Ornithe);
         ui->rift->setChecked(loaders & ModPlatform::Rift);
+        ui->risugami->setChecked(loaders & ModPlatform::Risugami);
         m_filter->loaders = loaders;
         auto def = m_instance->getPackProfile()->getComponentVersion("net.minecraft");
         m_filter->versions.emplace_back(def);
@@ -303,6 +298,8 @@ void ModFilterWidget::onLoadersFilterChanged()
         loaders |= ModPlatform::Ornithe;
     if (ui->rift->isChecked())
         loaders |= ModPlatform::Rift;
+    if (ui->risugami->isChecked())
+        loaders |= ModPlatform::Risugami;
     m_filter_changed = loaders != m_filter->loaders;
     m_filter->loaders = loaders;
     if (m_filter_changed)

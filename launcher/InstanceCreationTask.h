@@ -13,7 +13,7 @@ class InstanceCreationTask : public InstanceTask {
     bool abort() override;
 
    protected:
-    void executeTask() final override;
+    void executeTask() override;
 
     /**
      * Tries to update an already existing instance.

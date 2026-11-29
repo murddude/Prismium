@@ -109,7 +109,7 @@
     <bool>true</bool>
    </property>
    <attribute name="toolBarArea">
-    <enum>RightToolBarArea</enum>
+    <enum>LeftToolBarArea</enum>
    </attribute>
    <attribute name="toolBarBreak">
     <bool>false</bool>
@@ -197,6 +197,7 @@
     <addaction name="actionViewIconThemeFolder"/>
     <addaction name="actionViewWidgetThemeFolder"/>
     <addaction name="actionViewCatPackFolder"/>
+    <addaction name="actionViewFontsFolder"/>
     <addaction name="actionViewIconsFolder"/>
     <addaction name="separator"/>
     <addaction name="actionViewLogsFolder"/>
@@ -758,6 +759,17 @@
    </property>
    <property name="toolTip">
     <string>Open the cat packs folder in a file browser.</string>
+   </property>
+  </action>
+  <action name="actionViewFontsFolder">
+   <property name="icon">
+    <iconset theme="viewfolder"/>
+   </property>
+   <property name="text">
+    <string>Fonts</string>
+   </property>
+   <property name="toolTip">
+    <string>Open the launcher fonts folder.</string>
    </property>
   </action>
   <action name="actionViewJavaFolder">

@@ -162,6 +162,8 @@ void InstallLoaderDialog::done(int result)
     if (result == Accepted) {
         auto* page = pageCast(container->selectedPage());
         if (page->selectedVersion()) {
+            if (beforeInstall && !beforeInstall())
+                return;
             profile->setComponentVersion(page->id(), page->selectedVersion()->descriptor());
             if (auto component = profile->getComponent(page->id())) {
                 component->setEnabled(true);

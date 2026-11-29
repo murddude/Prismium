@@ -135,13 +135,10 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
 
     updateDialogState();
 
-    if (APPLICATION->settings()->get("NewInstanceGeometry").isValid()) {
+    if (APPLICATION->settings()->get("NewInstanceGeometry").isValid())
         restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("NewInstanceGeometry").toString().toUtf8()));
-    } else {
-        auto screen = parent->screen();
-        auto geometry = screen->availableSize();
-        resize(width(), qMin(geometry.height() - 50, 710));
-    }
+    const auto available = screen()->availableSize() - QSize(32, 64);
+    resize(size().expandedTo(QSize(1050, 760)).boundedTo(available));
 
     connect(m_container, &PageContainer::selectedPageChanged, this, &NewInstanceDialog::selectedPageChanged);
 }
@@ -253,6 +250,8 @@ void NewInstanceDialog::setSuggestedIcon(const QString& key)
 InstanceTask* NewInstanceDialog::extractTask()
 {
     InstanceTask* extracted = creationTask.release();
+    if (!extracted)
+        return nullptr;
 
     InstanceName inst_name(ui->instNameTextBox->placeholderText().trimmed(), importVersion);
     inst_name.setName(ui->instNameTextBox->text().trimmed());

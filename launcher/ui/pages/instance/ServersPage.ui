@@ -152,9 +152,15 @@
    <addaction name="actionMove_Up"/>
    <addaction name="actionMove_Down"/>
    <addaction name="actionJoin"/>
+   <addaction name="actionAddShortcut"/>
    <addaction name="separator"/>
    <addaction name="actionRefresh"/>
   </widget>
+  <action name="actionAddShortcut">
+   <property name="text">
+    <string>Add as shortcut</string>
+   </property>
+  </action>
   <action name="actionAdd">
    <property name="text">
     <string>Add</string>

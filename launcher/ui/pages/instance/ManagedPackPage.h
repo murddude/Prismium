@@ -79,13 +79,6 @@ class ManagedPackPage : public QWidget, public BasePage {
    protected:
     ManagedPackPage(BaseInstance* inst, InstanceWindow* instance_window, QWidget* parent = nullptr);
 
-    /** Run the InstanceTask, with a progress dialog and all.
-     *  Similar to MainWindow::instanceFromInstanceTask
-     *
-     *  Returns whether the task was successful.
-     */
-    bool runUpdateTask(InstanceTask*);
-
     void updatePack(const QUrl& url, bool trusted, QString versionID = {}, QString versionName = {});
 
    protected:
@@ -96,7 +89,6 @@ class ManagedPackPage : public QWidget, public BasePage {
 
     bool m_loaded = false;
 
-    void onUpdateTaskCompleted(bool did_succeed) const;
 };
 
 /** Simple page for when we aren't a managed pack. */

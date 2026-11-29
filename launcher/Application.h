@@ -40,6 +40,7 @@
 #include <memory>
 
 #include <QApplication>
+#include <QFont>
 #include <QDateTime>
 #include <QDebug>
 #include <QFlag>
@@ -187,12 +188,15 @@ class Application : public QApplication {
      */
     bool openJsonEditor(const QString& filename);
 
+    QFont systemUiFont() const { return m_systemUiFont; }
+    bool hasInstanceWindow(const QString& id) const;
     InstanceWindow* showInstanceWindow(BaseInstance* instance, QString page = QString());
     MainWindow* showMainWindow(bool minimized = false);
     ViewLogWindow* showLogWindow();
 
     void updateIsRunning(bool running);
     bool updatesAreAllowed();
+    bool hasActiveDownloads() const;
 
     void ShowGlobalSettings(class QWidget* parent, QString open_page = QString());
 
@@ -205,6 +209,7 @@ class Application : public QApplication {
     void updateAllowedChanged(bool status);
     void globalSettingsAboutToOpen();
     void globalSettingsApplied();
+    void javaInstalled();
     int currentCatChanged(int index);
 
     void oauthReplyRecieved(QVariantMap);
@@ -285,6 +290,7 @@ class Application : public QApplication {
     };
     std::map<QString, InstanceXtras> m_instanceExtras;
     mutable QMutex m_instanceExtrasMutex;
+    QFont m_systemUiFont;
 
     // main state variables
     size_t m_openWindows = 0;

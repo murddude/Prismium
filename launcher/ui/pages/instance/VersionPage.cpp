@@ -38,6 +38,7 @@
  *      limitations under the License.
  */
 
+#include "minecraft/InstanceSnapshots.h"
 #include "Application.h"
 
 #include <QAbstractItemModel>
@@ -405,6 +406,10 @@ void VersionPage::on_actionChange_version_triggered()
     if (!vselect.exec() || !vselect.selectedVersion())
         return;
 
+    if (currentVersion == vselect.selectedVersion()->descriptor() ||
+        !InstanceSnapshots::beforeUpdate(this, m_inst, tr("Before changing %1 version").arg(name)))
+        return;
+
     qDebug() << "Change" << uid << "to" << vselect.selectedVersion()->descriptor();
     bool important = false;
     if (uid == "net.minecraft") {
@@ -450,6 +455,7 @@ void VersionPage::on_actionDownload_All_triggered()
 void VersionPage::on_actionInstall_Loader_triggered()
 {
     InstallLoaderDialog dialog(m_inst->getPackProfile(), QString(), this);
+    dialog.beforeInstall = [this] { return InstanceSnapshots::beforeUpdate(this, m_inst, tr("Before installing a mod loader")); };
     dialog.exec();
     m_container->refreshContainer();
 }

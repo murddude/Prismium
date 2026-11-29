@@ -35,6 +35,9 @@
 
 #pragma once
 
+#include <QHash>
+#include <QSet>
+#include <QUrl>
 #include <QWidget>
 
 #include "BaseVersion.h"
@@ -46,6 +49,7 @@ class CustomPage;
 }
 
 class NewInstanceDialog;
+class BaseVersionList;
 
 class CustomPage : public QWidget, public BasePage {
     Q_OBJECT
@@ -62,29 +66,27 @@ class CustomPage : public QWidget, public BasePage {
 
     void openedImpl() override;
 
-    BaseVersion::Ptr selectedVersion() const;
-    BaseVersion::Ptr selectedLoaderVersion() const;
-    QString selectedLoader() const;
-
-   public slots:
-    void setSelectedVersion(BaseVersion::Ptr version);
-    void setSelectedLoaderVersion(BaseVersion::Ptr version);
-
    private slots:
     void filterChanged();
     void loaderFilterChanged();
+    void selectionChanged();
 
    private:
     void refresh();
     void loaderRefresh();
     void suggestCurrent();
+    void loadCompatibleVersions(int loader, bool refresh = false);
+    QUrl loaderWebsite() const;
 
    private:
     bool initialized = false;
     NewInstanceDialog* dialog = nullptr;
     Ui::CustomPage* ui = nullptr;
-    bool m_versionSetByUser = false;
-    BaseVersion::Ptr m_selectedVersion;
-    BaseVersion::Ptr m_selectedLoaderVersion;
-    QString m_selectedLoader;
+    BaseVersionList* m_gameList = nullptr;
+    BaseVersionList* m_loaderList = nullptr;
+    QMetaObject::Connection m_loaderReset;
+    QHash<int, QSet<QString>> m_compatibleVersions;
+    QSet<int> m_pendingCompatibility;
+    QString m_loaderFile;
+    QString m_fileForGameVersion;
 };

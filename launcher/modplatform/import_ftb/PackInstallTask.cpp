@@ -101,6 +101,7 @@ void PackInstallTask::copySettings()
                 case ModPlatform::Ornithe:
                     break;
                 case ModPlatform::Rift:
+                case ModPlatform::Risugami:
                     break;
             }
         components->saveNow();

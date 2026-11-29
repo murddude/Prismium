@@ -18,6 +18,7 @@ permissions: {}
 
 jobs:
   blocked_status:
+    if: github.repository == 'PrismLauncher/PrismLauncher'
     name: Check Blocked Status
     runs-on: ubuntu-slim
 

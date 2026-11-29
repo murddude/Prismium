@@ -1,13 +1,17 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QMainWindow>
 #include <QSortFilterProxyModel>
 
 #include "Application.h"
 #include "minecraft/MinecraftInstance.h"
 #include "settings/Setting.h"
+#include "tasks/Task.h"
 #include "ui/pages/BasePage.h"
 
+class QComboBox;
+class QPushButton;
 class ResourceFolderModel;
 
 namespace Ui {
@@ -40,6 +44,13 @@ class ExternalResourcesPage : public QMainWindow, public BasePage {
     bool eventFilter(QObject* obj, QEvent* ev) override;
     bool listFilter(QKeyEvent* ev);
     QMenu* createPopupMenu() override;
+    bool downloadInProgress() const;
+    void queueDownloads(const QList<Task::Ptr>& tasks, const QString& title);
+    template <typename DownloadTask>
+    void queueDownloads(const QList<shared_qobject_ptr<DownloadTask>>& tasks, const QString& title)
+    {
+        queueDownloads(QList<Task::Ptr>(tasks.cbegin(), tasks.cend()), title);
+    }
 
    public slots:
     virtual void updateActions();
@@ -75,4 +86,14 @@ class ExternalResourcesPage : public QMainWindow, public BasePage {
     QString m_viewFilter;
 
     std::shared_ptr<Setting> m_wide_bar_setting = nullptr;
+
+   private:
+    void setupGroups();
+    void refreshGroupFilter();
+    void assignGroup();
+    QString groupsPath() const;
+
+    QComboBox* m_groupFilter = nullptr;
+    QPushButton* m_assignGroup = nullptr;
+    QJsonObject m_groups;
 };

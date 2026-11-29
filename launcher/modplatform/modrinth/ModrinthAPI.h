@@ -44,7 +44,7 @@ class ModrinthAPI : public ResourceAPI {
         QStringList l;
         for (auto loader : { ModPlatform::NeoForge, ModPlatform::Forge, ModPlatform::Fabric, ModPlatform::Quilt, ModPlatform::LiteLoader,
                              ModPlatform::DataPack, ModPlatform::Babric, ModPlatform::BTA, ModPlatform::LegacyFabric, ModPlatform::Ornithe,
-                             ModPlatform::Rift }) {
+                             ModPlatform::Rift, ModPlatform::Risugami }) {
             if ((types & loader) != 0U) {
                 l << getModLoaderAsString(loader);
             }
@@ -214,7 +214,7 @@ class ModrinthAPI : public ResourceAPI {
     {
         return (loaders & (ModPlatform::NeoForge | ModPlatform::Forge | ModPlatform::Fabric | ModPlatform::Quilt | ModPlatform::LiteLoader |
                            ModPlatform::DataPack | ModPlatform::Babric | ModPlatform::BTA | ModPlatform::LegacyFabric |
-                           ModPlatform::Ornithe | ModPlatform::Rift)) != 0;
+                           ModPlatform::Ornithe | ModPlatform::Rift | ModPlatform::Risugami)) != 0;
     }
 
     std::optional<QString> getDependencyURL(const DependencySearchArgs& args) const override

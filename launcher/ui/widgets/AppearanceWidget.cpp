@@ -39,6 +39,9 @@
 
 #include <DesktopServices.h>
 #include <QGraphicsOpacityEffect>
+#include <QFileDialog>
+#include "LauncherFonts.h"
+#include <QMessageBox>
 #include "BuildConfig.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
@@ -71,6 +74,25 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
         updateCatPreview();
     }
 
+    connect(m_ui->launcherFont, &QFontComboBox::currentFontChanged, this, [this] { m_useSystemFont = false; });
+    connect(m_ui->resetFont, &QPushButton::clicked, this, [this] {
+        m_ui->launcherFont->setCurrentFont(APPLICATION->systemUiFont());
+        m_useSystemFont = true;
+    });
+    connect(m_ui->fontsFolder, &QPushButton::clicked, this, [] { DesktopServices::openPath(LauncherFonts::folder().absolutePath()); });
+    connect(m_ui->importFont, &QPushButton::clicked, this, [this] {
+        const auto path = QFileDialog::getOpenFileName(this, tr("Load a font"), LauncherFonts::folder().absolutePath(), tr("Fonts (*.ttf *.otf *.ttc)"));
+        if (path.isEmpty())
+            return;
+        const auto families = LauncherFonts::load(path);
+        if (families.isEmpty()) {
+            QMessageBox::warning(this, tr("Load a font"), tr("The selected font could not be loaded."));
+            return;
+        }
+        m_fontFile = path;
+        m_ui->launcherFont->setCurrentFont(QFont(families.first()));
+        m_useSystemFont = false;
+    });
     connect(m_ui->fontSizeBox, &QSpinBox::valueChanged, this, &AppearanceWidget::updateConsolePreview);
     connect(m_ui->consoleFont, &QFontComboBox::currentFontChanged, this, &AppearanceWidget::updateConsolePreview);
 
@@ -100,12 +122,20 @@ void AppearanceWidget::applySettings()
     settings->set("ConsoleFont", consoleFontFamily);
     settings->set("ConsoleFontSize", m_ui->fontSizeBox->value());
     settings->set("CatOpacity", m_ui->catOpacitySlider->value());
+    if (!m_themesOnly) {
+        settings->set("InstanceViewMode", m_ui->instanceViewMode->currentIndex() == 1 ? "Floating" : "Grouped");
+        settings->set("ShowInstanceDetails", m_ui->showInstanceDetails->isChecked());
+        settings->set("ShowInstanceToolbarPlayTime", m_ui->showInstanceToolbarPlayTime->isChecked());
+        settings->set("LauncherFontFile", m_fontFile);
+        settings->set("LauncherFont", m_useSystemFont ? QString() : m_ui->launcherFont->currentFont().family());
+    }
     auto catFit = m_ui->catFitComboBox->currentIndex();
     settings->set("CatFit", catFit == 0 ? "fit" : catFit == 1 ? "fill" : "strech");
 }
 
 void AppearanceWidget::loadSettings()
 {
+    LauncherFonts::loadFolder();
     SettingsObject* settings = APPLICATION->settings();
     QString fontFamily = settings->get("ConsoleFont").toString();
     QFont consoleFont(fontFamily);
@@ -120,6 +150,13 @@ void AppearanceWidget::loadSettings()
 
     m_ui->catOpacitySlider->setValue(settings->get("CatOpacity").toInt());
 
+    m_ui->instanceViewMode->setCurrentIndex(settings->get("InstanceViewMode").toString() == "Floating" ? 1 : 0);
+    m_ui->showInstanceDetails->setChecked(settings->get("ShowInstanceDetails").toBool());
+    m_ui->showInstanceToolbarPlayTime->setChecked(settings->get("ShowInstanceToolbarPlayTime").toBool());
+    const auto family = settings->get("LauncherFont").toString();
+    m_fontFile = settings->get("LauncherFontFile").toString();
+    m_ui->launcherFont->setCurrentFont(family.isEmpty() ? APPLICATION->systemUiFont() : QFont(family));
+    m_useSystemFont = family.isEmpty();
     auto catFit = settings->get("CatFit").toString();
     m_ui->catFitComboBox->setCurrentIndex(catFit == "fit" ? 0 : catFit == "fill" ? 1 : 2);
 }

@@ -36,6 +36,7 @@
  */
 
 #include "WorldListPage.h"
+#include "ui/widgets/QuickPlayModel.h"
 #include "minecraft/WorldList.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui_WorldListPage.h"
@@ -90,6 +91,12 @@ WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget
     : QMainWindow(parent), m_inst(inst), ui(new Ui::WorldListPage), m_worlds(worlds)
 {
     ui->setupUi(this);
+    connect(ui->actionAddShortcut, &QAction::triggered, this, [this] {
+        const auto index = getSelectedWorld();
+        auto* world = static_cast<World*>(m_worlds->data(index, WorldList::ObjectRole).value<void*>());
+        if (world && world->isOnFS())
+            QuickPlayModel::addShortcut(this, m_inst, world->name(), world->folderName(), true);
+    });
 
     ui->toolBar->insertSpacer(ui->actionRefresh);
 
@@ -383,6 +390,8 @@ void WorldListPage::worldChanged([[maybe_unused]] const QModelIndex& current, [[
 
     auto supportsJoin = m_inst && m_inst->traits().contains("feature:is_quick_play_singleplayer");
     ui->actionJoin->setEnabled(enable && supportsJoin);
+    const auto* world = static_cast<World*>(m_worlds->data(index, WorldList::ObjectRole).value<void*>());
+    ui->actionAddShortcut->setEnabled(supportsJoin && world && world->isOnFS());
 
     if (!supportsJoin) {
         ui->toolBar->removeAction(ui->actionJoin);

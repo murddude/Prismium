@@ -32,7 +32,10 @@ class InstallDialog final : public QDialog, private BasePageProvider {
     Q_OBJECT
 
    public:
-    explicit InstallDialog(const QString& uid = QString(), BaseInstance* instance = nullptr, QWidget* parent = nullptr);
+    explicit InstallDialog(const QString& uid = QString(),
+                           BaseInstance* instance = nullptr,
+                           QWidget* parent = nullptr,
+                           bool background = true);
 
     QList<BasePage*> getPages() override;
     QString dialogTitle() override;
@@ -43,5 +46,6 @@ class InstallDialog final : public QDialog, private BasePageProvider {
    private:
     PageContainer* container;
     QDialogButtonBox* buttons;
+    const bool m_background;
 };
 }  // namespace Java

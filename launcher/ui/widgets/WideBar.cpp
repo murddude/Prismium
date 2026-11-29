@@ -29,9 +29,7 @@ class ActionButton : public QToolButton {
     {
         setEnabled(m_action->isEnabled());
         // better pop up mode
-        if (m_action->menu()) {
-            setPopupMode(QToolButton::MenuButtonPopup);
-        }
+        setPopupMode(m_action->menu() ? QToolButton::MenuButtonPopup : QToolButton::DelayedPopup);
         if (!m_use_default_action) {
             setChecked(m_action->isChecked());
             setCheckable(m_action->isCheckable());
@@ -135,13 +133,10 @@ void WideBar::insertActionAfter(QAction* after, QAction* action)
     m_menu_state = MenuState::Dirty;
 }
 
-void WideBar::insertWidgetBefore(QAction* before, QWidget* widget)
+QAction* WideBar::insertWidgetBefore(QAction* before, QWidget* widget)
 {
     auto iter = getMatching(before);
-    if (iter == m_entries.end())
-        return;
-
-    insertWidget(iter->bar_action, widget);
+    return iter == m_entries.end() ? nullptr : insertWidget(iter->bar_action, widget);
 }
 
 void WideBar::insertSpacer(QAction* action)
@@ -210,8 +205,10 @@ void WideBar::showVisibilityMenu(QPoint const& position)
     }
 
     if (m_menu_state == MenuState::Dirty) {
-        for (auto* old_action : m_bar_menu->actions())
-            old_action->deleteLater();
+        for (auto* old_action : m_bar_menu->actions()) {
+            if (old_action->parent() == m_bar_menu.get())
+                old_action->deleteLater();
+        }
 
         m_bar_menu->clear();
 
@@ -220,17 +217,18 @@ void WideBar::showVisibilityMenu(QPoint const& position)
         m_bar_menu->addSeparator()->setText(tr("Customize toolbar actions"));
 
         for (auto& entry : m_entries) {
-            if (entry.type != BarEntry::Type::Action)
+            if (entry.type != BarEntry::Type::Action || !entry.available)
                 continue;
 
-            auto act = new QAction();
+            auto act = new QAction(m_bar_menu.get());
             copyAction(entry.menu_action, act);
 
             act->setCheckable(true);
-            act->setChecked(entry.bar_action->isVisible());
+            act->setChecked(entry.user_visible);
 
             connect(act, &QAction::toggled, entry.bar_action, [this, &entry](bool toggled) {
-                entry.bar_action->setVisible(toggled);
+                entry.user_visible = toggled;
+                entry.bar_action->setVisible(entry.available && toggled);
 
                 // NOTE: This is needed so that disabled actions get reflected on the button when it is made visible.
                 static_cast<ActionButton*>(widgetForAction(entry.bar_action))->actionChanged();
@@ -258,7 +256,7 @@ QByteArray WideBar::getVisibilityState() const
         if (entry.type != BarEntry::Type::Action)
             continue;
 
-        state.append(entry.bar_action->isVisible() ? '1' : '0');
+        state.append(entry.user_visible ? '1' : '0');
     }
 
     state.append(',');
@@ -285,7 +283,8 @@ void WideBar::setVisibilityState(QByteArray&& state)
         if (i == bits.size())
             break;
 
-        entry.bar_action->setVisible(bits.at(i++) == '1');
+        entry.user_visible = bits.at(i++) == '1';
+        entry.bar_action->setVisible(entry.available && entry.user_visible);
 
         // NOTE: This is needed so that disabled actions get reflected on the button when it is made visible.
         static_cast<ActionButton*>(widgetForAction(entry.bar_action))->actionChanged();
@@ -318,6 +317,16 @@ void WideBar::removeAction(QAction* action)
     iter->bar_action->setVisible(false);
     removeAction(iter->bar_action);
     m_entries.erase(iter);
+}
+
+void WideBar::setActionAvailable(QAction* action, bool available)
+{
+    const auto entry = getMatching(action);
+    if (entry == m_entries.end() || entry->available == available)
+        return;
+    entry->available = available;
+    entry->bar_action->setVisible(available && entry->user_visible);
+    m_menu_state = MenuState::Dirty;
 }
 
 #include "WideBar.moc"

@@ -35,7 +35,7 @@ static const QMap<QString, IndexedVersionType> s_indexed_version_type_names = { 
                                                                                 { "alpha", IndexedVersionType::Alpha } };
 
 static const QList<ModLoaderType> loaderList = { NeoForge, Forge, Cauldron,     LiteLoader, Quilt, Fabric,
-                                                 Babric,   BTA,   LegacyFabric, Ornithe,    Rift };
+                                                 Babric,   BTA,   LegacyFabric, Ornithe,    Rift, Risugami };
 
 QList<ModLoaderType> modLoaderTypesToList(ModLoaderTypes flags)
 {
@@ -125,6 +125,8 @@ auto getModLoaderAsString(ModLoaderType type) -> const QString
             return "ornithe";
         case Rift:
             return "rift";
+        case Risugami:
+            return "risugamis-modloader";
         default:
             break;
     }
@@ -155,6 +157,8 @@ auto getModLoaderFromString(QString type) -> ModLoaderType
         return Ornithe;
     if (type == "rift")
         return Rift;
+    if (type == "risugamis-modloader")
+        return Risugami;
     return {};
 }
 

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+#include "minecraft/InstanceSnapshots.h"
 #include "ManagedPackPage.h"
 #include <QDesktopServices>
 #include <QLineEdit>
@@ -26,8 +27,9 @@
 #include "StringUtils.h"
 
 #include "ui/InstanceWindow.h"
+#include "ui/MainWindow.h"
 #include "ui/dialogs/CustomMessageBox.h"
-#include "ui/dialogs/ProgressDialog.h"
+#include "ui/widgets/DownloadMenu.h"
 
 #include "net/ApiDownload.h"
 
@@ -196,32 +198,6 @@ bool ManagedPackPage::shouldDisplay() const
     return m_inst->isManagedPack();
 }
 
-bool ManagedPackPage::runUpdateTask(InstanceTask* task)
-{
-    Q_ASSERT(task);
-
-    unique_qobject_ptr<Task> wrapped_task(APPLICATION->instances()->wrapInstanceTask(task));
-
-    connect(wrapped_task.get(), &Task::failed,
-            [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
-    connect(wrapped_task.get(), &Task::succeeded, [this, task]() {
-        QStringList warnings = task->warnings();
-        if (warnings.count()) {
-            CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n'), QMessageBox::Warning)->show();
-        }
-    });
-    connect(wrapped_task.get(), &Task::aborted, [this] {
-        CustomMessageBox::selectable(this, tr("Task aborted"), tr("The task has been aborted by the user."), QMessageBox::Information)
-            ->show();
-    });
-
-    ProgressDialog loadDialog(this);
-    loadDialog.setSkipButton(true, tr("Abort"));
-    loadDialog.execWithTask(wrapped_task.get());
-
-    return wrapped_task->wasSuccessful();
-}
-
 void ManagedPackPage::suggestVersion()
 {
     ui->updateButton->setText(tr("Update Pack"));
@@ -329,30 +305,6 @@ void ModrinthManagedPackPage::suggestVersion()
     ui->changelogTextBrowser->setHtml(StringUtils::htmlListPatch(markdownToHTML(version.changelog.toUtf8())));
 
     ManagedPackPage::suggestVersion();
-}
-
-/// @brief Called when the update task has completed.
-/// Internally handles the closing of the instance window if the update was successful and shows a message box.
-/// @param did_succeed Whether the update task was successful.
-void ManagedPackPage::onUpdateTaskCompleted(bool did_succeed) const
-{
-    // Close the window if the update was successful
-    if (did_succeed) {
-        if (m_instance_window != nullptr)
-            m_instance_window->close();
-
-        CustomMessageBox::selectable(nullptr, tr("Update Successful"),
-                                     tr("The instance updated to pack version %1 successfully.").arg(m_inst->getManagedPackVersionName()),
-                                     QMessageBox::Information)
-            ->show();
-    } else {
-        CustomMessageBox::selectable(
-            nullptr, tr("Update Failed"),
-            tr("The instance failed to update to pack version %1. Please check launcher logs for more information.")
-                .arg(m_inst->getManagedPackVersionName()),
-            QMessageBox::Critical)
-            ->show();
-    }
 }
 
 void ModrinthManagedPackPage::update()
@@ -512,13 +464,17 @@ void FlameManagedPackPage::updateFromFile()
 
 void ManagedPackPage::updatePack(const QUrl& url, bool trusted, QString versionID, QString versionName)
 {
+    if (DownloadMenu::isBusy(m_inst) || !InstanceSnapshots::beforeUpdate(this, m_inst, tr("Before updating the modpack")))
+        return;
+
+    auto* mainWindow = APPLICATION->showMainWindow();
     QMap<QString, QString> extra_info;
     // NOTE: Don't use 'm_pack.id' here, since we didn't completely parse all the metadata for the pack, including this field.
     extra_info.insert("pack_id", m_inst->getManagedPackID());
     extra_info.insert("pack_version_id", versionID);
     extra_info.insert("original_instance_id", m_inst->id());
 
-    auto extracted = new InstanceImportTask(url, trusted, this, std::move(extra_info));
+    auto extracted = new InstanceImportTask(url, trusted, mainWindow, std::move(extra_info));
 
     if (versionName.isEmpty()) {
         extracted->setName(m_inst->name());
@@ -531,9 +487,7 @@ void ManagedPackPage::updatePack(const QUrl& url, bool trusted, QString versionI
     extracted->setIcon(m_inst->iconKey());
     extracted->setConfirmUpdate(false);
 
-    // Run our task then handle the result
-    auto did_succeed = runUpdateTask(extracted);
-    onUpdateTaskCompleted(did_succeed);
+    mainWindow->downloads()->startImport(extracted, m_inst, m_instance_window);
 }
 
 #include "ManagedPackPage.moc"

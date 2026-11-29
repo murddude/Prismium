@@ -53,6 +53,7 @@
 #include "meta/Index.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "modplatform/ModIndex.h"
 #include "net/Mode.h"
 #include "tasks/SequentialTask.h"
 
@@ -62,13 +63,16 @@ AutoInstallJava::AutoInstallJava(LaunchTask* parent)
 void AutoInstallJava::executeTask()
 {
     auto settings = m_instance->settings();
-    if (!APPLICATION->settings()->get("AutomaticJavaSwitch").toBool() ||
-        (settings->get("OverrideJavaLocation").toBool() && QFileInfo::exists(settings->get("JavaPath").toString()))) {
+    auto packProfile = m_instance->getPackProfile();
+    const auto loaders = packProfile->getModLoaders().value_or(ModPlatform::ModLoaderTypes{});
+    const auto legacy = loaders & (ModPlatform::Risugami | ModPlatform::Rift | ModPlatform::Ornithe | ModPlatform::Babric | ModPlatform::BTA);
+    if ((!legacy && !APPLICATION->settings()->get("AutomaticJavaSwitch").toBool()) ||
+        (settings->get("OverrideJavaLocation").toBool() && QFileInfo::exists(settings->get("JavaPath").toString()) &&
+         (!legacy || !settings->get("AutomaticJava").toBool()))) {
         emitSucceeded();
         return;
     }
-    auto packProfile = m_instance->getPackProfile();
-    if (!APPLICATION->settings()->get("AutomaticJavaDownload").toBool()) {
+    if (!legacy && !APPLICATION->settings()->get("AutomaticJavaDownload").toBool()) {
         auto javas = APPLICATION->javalist();
         m_current_task = javas->getLoadTask();
         connect(m_current_task.get(), &Task::finished, this, [this, javas, packProfile] {
@@ -99,7 +103,7 @@ void AutoInstallJava::executeTask()
         emitSucceeded();
         return;
     }
-    auto wantedJavaName = packProfile->getProfile()->getCompatibleJavaName();
+    auto wantedJavaName = javaName();
     if (wantedJavaName.isEmpty()) {
         emit logLine(tr("Your meta information is out of date or doesn't have the information necessary to determine what installation of "
                         "Java should be used. "
@@ -129,6 +133,20 @@ void AutoInstallJava::executeTask()
     emit progressReportingRequest();
 }
 
+QString AutoInstallJava::javaName() const
+{
+    auto* profile = m_instance->getPackProfile();
+    const auto name = profile->getProfile()->getCompatibleJavaName();
+    if (!name.isEmpty())
+        return name;
+    const auto loaders = profile->getModLoaders().value_or(ModPlatform::ModLoaderTypes{});
+    if (loaders.testFlag(ModPlatform::BTA))
+        return QStringLiteral("java-runtime-gamma");
+    if (loaders & (ModPlatform::Risugami | ModPlatform::Rift | ModPlatform::Ornithe | ModPlatform::Babric))
+        return QStringLiteral("jre-legacy");
+    return {};
+}
+
 void AutoInstallJava::setJavaPath(QString path)
 {
     auto settings = m_instance->settings();
@@ -141,13 +159,12 @@ void AutoInstallJava::setJavaPath(QString path)
 
 void AutoInstallJava::setJavaPathFromPartial()
 {
-    auto packProfile = m_instance->getPackProfile();
-    auto javaName = packProfile->getProfile()->getCompatibleJavaName();
+    const auto runtimeName = javaName();
     QDir javaDir(APPLICATION->javaPath());
     // just checking if the executable is there should suffice
     // but if needed this can be achieved through refreshing the javalist
     // and retrieving the path that contains the java name
-    auto relativeBinary = FS::PathCombine(javaName, "bin", JavaUtils::javaExecutable);
+    auto relativeBinary = FS::PathCombine(runtimeName, "bin", JavaUtils::javaExecutable);
     auto finalPath = javaDir.absoluteFilePath(relativeBinary);
     if (QFileInfo::exists(finalPath)) {
         setJavaPath(finalPath);
@@ -185,13 +202,13 @@ void AutoInstallJava::downloadJava(Meta::Version::Ptr version, QString javaName)
             seq->addTask(makeShared<Java::SymlinkTask>(final_path));
             m_current_task = seq;
 #endif
-            connect(m_current_task.get(), &Task::failed, this, [this, deletePath](QString reason) {
+            connect(m_current_task.get(), &Task::failed, this, [this, deletePath](const QString& reason) {
                 deletePath();
-                emitFailed(reason);
+                emit logLine(reason, MessageLevel::Warning);
+                tryNextMajorJava();
             });
             connect(m_current_task.get(), &Task::aborted, this, deletePath);
             connect(m_current_task.get(), &Task::succeeded, this, &AutoInstallJava::setJavaPathFromPartial);
-            connect(m_current_task.get(), &Task::failed, this, &AutoInstallJava::tryNextMajorJava);
             connect(m_current_task.get(), &Task::progress, this, &AutoInstallJava::setProgress);
             connect(m_current_task.get(), &Task::stepProgress, this, &AutoInstallJava::propagateStepProgress);
             connect(m_current_task.get(), &Task::status, this, &AutoInstallJava::setStatus);
@@ -209,8 +226,12 @@ void AutoInstallJava::tryNextMajorJava()
         return;
     auto versionList = APPLICATION->metadataIndex()->get("net.minecraft.java");
     auto packProfile = m_instance->getPackProfile();
-    auto wantedJavaName = packProfile->getProfile()->getCompatibleJavaName();
+    auto wantedJavaName = javaName();
     auto majorJavaVersions = packProfile->getProfile()->getCompatibleJavaMajors();
+    if (majorJavaVersions.isEmpty() && wantedJavaName == "jre-legacy")
+        majorJavaVersions.append(8);
+    if (majorJavaVersions.isEmpty() && wantedJavaName == "java-runtime-gamma")
+        majorJavaVersions.append(17);
     if (m_majorJavaVersionIndex >= majorJavaVersions.length()) {
         emit logLine(
             tr("No versions of Java were found for your operating system: %1-%2").arg(SysInfo::currentSystem(), SysInfo::useQTForArch()),

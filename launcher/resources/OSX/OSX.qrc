@@ -2,6 +2,8 @@
 <RCC version="1.0">
     <qresource prefix="/icons/OSX">
         <file>index.theme</file>
+        <file>scalable/downloads.svg</file>
+        <file>scalable/launcher-search.svg</file>
         <file>scalable/about.svg</file>
         <file>scalable/accounts.svg</file>
         <file>scalable/bug.svg</file>

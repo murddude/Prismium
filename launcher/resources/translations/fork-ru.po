@@ -1,0 +1,748 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "ExternalResourcesPage"
+msgid "Group filter"
+msgstr "Фильтр по группам"
+
+msgctxt "ExternalResourcesPage"
+msgid "Assign Group…"
+msgstr "Назначить группу…"
+
+msgctxt "ExternalResourcesPage"
+msgid "All"
+msgstr "Все"
+
+msgctxt "ExternalResourcesPage"
+msgid "Ungrouped"
+msgstr "Без группы"
+
+msgctxt "ExternalResourcesPage"
+msgid "Assign Group"
+msgstr "Назначить группу"
+
+msgctxt "ExternalResourcesPage"
+msgid "Choose or type a group name. Leave blank to remove the selection from its group."
+msgstr "Выберите или введите название группы. Оставьте поле пустым, чтобы убрать выбранные файлы из группы."
+
+msgctxt "ExternalResourcesPage"
+msgid "Could not read the existing groups for this instance."
+msgstr "Не удалось прочитать сохранённые группы этой сборки."
+
+msgctxt "ExternalResourcesPage"
+msgid "Could not save groups for this instance."
+msgstr "Не удалось сохранить группы этой сборки."
+
+msgctxt "DownloadMenu"
+msgid "Downloads"
+msgstr "Загрузки"
+
+msgctxt "DownloadMenu"
+msgid "Downloads (%1)"
+msgstr "Загрузки (%1)"
+
+msgctxt "DownloadMenu"
+msgid "Show downloads"
+msgstr "Показать загрузки"
+
+msgctxt "DownloadMenu"
+msgid "No downloads yet"
+msgstr "Загрузок пока нет"
+
+msgctxt "DownloadMenu"
+msgid "Cancel download"
+msgstr "Отменить загрузку"
+
+msgctxt "DownloadMenu"
+msgid "Waiting…"
+msgstr "Ожидание…"
+
+msgctxt "DownloadMenu"
+msgid "In progress"
+msgstr "В процессе"
+
+msgctxt "DownloadMenu"
+msgid "Completed"
+msgstr "Готово"
+
+msgctxt "DownloadMenu"
+msgid "Cancelled"
+msgstr "Отменено"
+
+msgctxt "DownloadMenu"
+msgid "Failed"
+msgstr "Ошибка"
+
+msgctxt "MainWindow"
+msgid "Wait for active downloads or cancel them from the Downloads menu."
+msgstr "Дождитесь завершения загрузок или отмените их в меню «Загрузки»."
+
+msgctxt "MainWindow"
+msgid "This instance has an active download."
+msgstr "Для этой сборки выполняется загрузка."
+
+msgctxt "LaunchController"
+msgid "Preparing %1"
+msgstr "Подготовка %1"
+
+msgctxt "ModFolderPage"
+msgid "Download Mods"
+msgstr "Загрузка модов"
+
+msgctxt "ResourcePackPage"
+msgid "Download Resource Packs"
+msgstr "Загрузка ресурспаков"
+
+msgctxt "ShaderPackPage"
+msgid "Download Shader Packs"
+msgstr "Загрузка шейдеров"
+
+msgctxt "TexturePackPage"
+msgid "Download Texture Packs"
+msgstr "Загрузка текстурпаков"
+
+msgctxt "DataPackPage"
+msgid "Download Data Packs"
+msgstr "Загрузка датапаков"
+
+msgctxt "Java::InstallDialog"
+msgid "Install Java: %1"
+msgstr "Установка Java: %1"
+
+msgctxt "DownloadMenu"
+msgid "Resume download"
+msgstr "Возобновить загрузку"
+
+msgctxt "DownloadMenu"
+msgid "This download cannot be resumed right now."
+msgstr "Сейчас эту загрузку возобновить нельзя."
+
+msgctxt "AppearanceWidget"
+msgid "Instance View"
+msgstr "Вид сборок"
+
+msgctxt "AppearanceWidget"
+msgid "Grouped"
+msgstr "Группировка"
+
+msgctxt "AppearanceWidget"
+msgid "Floating"
+msgstr "Плавающие"
+
+msgctxt "MainWindow"
+msgid "Position: %1"
+msgstr "Расположение: %1"
+
+msgctxt "MainWindow"
+msgid "Left"
+msgstr "Слева"
+
+msgctxt "MainWindow"
+msgid "Right"
+msgstr "Справа"
+
+msgctxt "CustomPage"
+msgid "Edition"
+msgstr "Издание"
+
+msgctxt "CustomPage"
+msgid "April Fools"
+msgstr "Шуточные"
+
+msgctxt "CustomPage"
+msgid "Browse…"
+msgstr "Обзор…"
+
+msgctxt "CustomPage"
+msgid "Loader website"
+msgstr "Сайт загрузчика"
+
+msgctxt "CustomPage"
+msgid "Choose loader file…"
+msgstr "Выбрать файл загрузчика…"
+
+msgctxt "CustomPage"
+msgid "Choose loader file"
+msgstr "Выберите файл загрузчика"
+
+msgctxt "CustomPage"
+msgid "Choose the ModLoader ZIP for the selected version."
+msgstr "Выберите ZIP с ModLoader для выбранной версии."
+
+msgctxt "CustomPage"
+msgid "Generate a Prism instance ZIP with the Ornithe installer, then select it here."
+msgstr "Создайте ZIP экземпляра Prism в установщике Ornithe и выберите его здесь."
+
+msgctxt "CustomPage"
+msgid "Choose a Rift component JSON for the selected version."
+msgstr "Выберите JSON-компонент Rift для выбранной версии."
+
+msgctxt "CustomPage"
+msgid "Imports the Babric project’s Beta 1.7.3 instance."
+msgstr "Импортирует сборку Beta 1.7.3 проекта Babric."
+
+msgctxt "CustomPage"
+msgid "Imports Better than Adventure! 8.0.1 with Babric."
+msgstr "Импортирует Better than Adventure! 8.0.1 с Babric."
+
+msgctxt "Application"
+msgid "Could not start Horizon"
+msgstr "Не удалось запустить Horizon"
+
+msgctxt "VanillaCreationTask"
+msgid "Could not install the selected game or loader file."
+msgstr "Не удалось установить выбранный файл игры или загрузчика."
+
+msgctxt "CustomPage"
+msgid "Minecraft JAR (*.jar)"
+msgstr "JAR Minecraft (*.jar)"
+
+msgctxt "CustomPage"
+msgid "Prism instance (*.zip)"
+msgstr "Экземпляр Prism (*.zip)"
+
+msgctxt "CustomPage"
+msgid "Prism component (*.json)"
+msgstr "Компонент Prism (*.json)"
+
+msgctxt "CustomPage"
+msgid "ModLoader archive (*.zip *.jar)"
+msgstr "Архив ModLoader (*.zip *.jar)"
+
+msgctxt "CustomPage"
+msgid "Horizon client executable"
+msgstr "Исполняемый файл horizon-client"
+
+msgctxt "CustomPage"
+msgid "Horizon setup guide"
+msgstr "Инструкция по настройке Horizon"
+
+msgctxt "CustomPage"
+msgid "Prepared Horizon resources folder"
+msgstr "Папка подготовленных ресурсов Horizon"
+
+msgctxt "CustomPage"
+msgid "Choose the prepared Horizon resources"
+msgstr "Выберите папку подготовленных ресурсов Horizon"
+
+msgctxt "CustomPage"
+msgid "Choose the Horizon client"
+msgstr "Выберите исполняемый файл horizon-client"
+
+msgctxt "CustomPage"
+msgid "Sign in to Prism with a Microsoft account that owns Minecraft: Java Edition. For manual setup, choose horizon-client and the output folder from horizon-prepare for Minecraft 26.3."
+msgstr "Войдите в Prism с аккаунтом Microsoft, которому принадлежит Minecraft: Java Edition. Для ручной настройки укажите файл horizon-client и папку, подготовленную через horizon-prepare для Minecraft 26.3."
+
+msgctxt "Application"
+msgid "This instance uses the old Horizon launcher. Create a Horizon instance with horizon-client and prepared resources."
+msgstr "Этот экземпляр использует старый лаунчер Horizon. Создайте экземпляр Horizon с файлом horizon-client и подготовленными ресурсами."
+
+msgctxt "VanillaCreationTask"
+msgid "Choose horizon-client and horizon-prepare from the same build and a prepared resources folder."
+msgstr "Укажите horizon-client и horizon-prepare из одной сборки, а также папку подготовленных ресурсов."
+
+msgctxt "LaunchController"
+msgid "Could not start Horizon"
+msgstr "Не удалось запустить Horizon"
+
+msgctxt "LaunchController"
+msgid "Horizon requires an online Microsoft account that owns Minecraft: Java Edition."
+msgstr "Для запуска Horizon нужен вход в аккаунт Microsoft с лицензией Minecraft: Java Edition."
+
+msgctxt "LaunchController"
+msgid "The Horizon build is missing or has changed. Select the build again when creating a Horizon instance."
+msgstr "Сборка Horizon отсутствует или изменилась. Укажите её заново при создании экземпляра Horizon."
+
+msgctxt "LaunchController"
+msgid "The Horizon resources or the instance game folder are unavailable."
+msgstr "Папка ресурсов Horizon или игровая папка экземпляра недоступна."
+
+msgctxt "LaunchController"
+msgid "Could not run the Horizon client or resource checker."
+msgstr "Не удалось запустить клиент Horizon или проверку ресурсов."
+
+msgctxt "LaunchController"
+msgid "The selected build does not support the Horizon Launch API required by Prism."
+msgstr "Выбранная сборка не поддерживает версию Horizon Launch API, необходимую Prism."
+
+msgctxt "LaunchController"
+msgid "The Horizon resources are incomplete or outdated. Prepare them again with horizon-prepare from this build."
+msgstr "Ресурсы Horizon неполные или устарели. Подготовьте их заново через horizon-prepare из этой сборки."
+
+msgctxt "LaunchController"
+msgid "Horizon exited with code %1. Check the logs and crash-reports folders in %2."
+msgstr "Horizon завершился с кодом %1. Проверьте папки logs и crash-reports в %2."
+
+msgctxt "CustomPage"
+msgid "Download and prepare Horizon on first launch"
+msgstr "Скачать и подготовить Horizon при первом запуске"
+
+msgctxt "LaunchController"
+msgid "Installing Horizon"
+msgstr "Установка Horizon"
+
+msgctxt "HorizonSetupTask"
+msgid "Could not create a folder for automatic Horizon setup."
+msgstr "Не удалось создать папку для автоматической установки Horizon."
+
+msgctxt "HorizonSetupTask"
+msgid "Verifying the Horizon release"
+msgstr "Проверка подписи сборки Horizon"
+
+msgctxt "HorizonSetupTask"
+msgid "The Horizon release signature could not be verified."
+msgstr "Не удалось проверить подпись сборки Horizon."
+
+msgctxt "HorizonSetupTask"
+msgid "The signed Horizon release has no build for Linux x86-64."
+msgstr "В подписанном выпуске Horizon нет сборки для Linux x86-64."
+
+msgctxt "HorizonSetupTask"
+msgid "Downloading Horizon"
+msgstr "Загрузка Horizon"
+
+msgctxt "HorizonSetupTask"
+msgid "The Horizon build is missing horizon-client or horizon-prepare."
+msgstr "В сборке Horizon отсутствует horizon-client или horizon-prepare."
+
+msgctxt "HorizonSetupTask"
+msgid "Could not unpack Horizon: %1"
+msgstr "Не удалось распаковать Horizon. %1"
+
+msgctxt "HorizonSetupTask"
+msgid "Could not download the verified Horizon build: %1"
+msgstr "Не удалось скачать проверенную сборку Horizon. %1"
+
+msgctxt "HorizonSetupTask"
+msgid "The official Horizon release is unavailable: %1"
+msgstr "Официальная сборка Horizon недоступна. %1"
+
+msgctxt "HorizonSetupTask"
+msgid "Downloading Minecraft files for Horizon"
+msgstr "Загрузка файлов Minecraft для Horizon"
+
+msgctxt "HorizonSetupTask"
+msgid "Minecraft 26.3 was not found in Mojang's version manifest."
+msgstr "Minecraft 26.3 отсутствует в списке версий Mojang."
+
+msgctxt "HorizonSetupTask"
+msgid "Could not read the Minecraft version manifest."
+msgstr "Не удалось прочитать список загрузок Minecraft."
+
+msgctxt "HorizonSetupTask"
+msgid "Minecraft download information is missing for %1."
+msgstr "В списке загрузок Minecraft отсутствует %1."
+
+msgctxt "HorizonSetupTask"
+msgid "Could not download Minecraft files: %1"
+msgstr "Не удалось скачать файлы Minecraft. %1"
+
+msgctxt "HorizonSetupTask"
+msgid "Could not download Minecraft 26.3 metadata: %1"
+msgstr "Не удалось скачать метаданные Minecraft 26.3. %1"
+
+msgctxt "HorizonSetupTask"
+msgid "Could not download Mojang's version manifest: %1"
+msgstr "Не удалось скачать список версий Mojang. %1"
+
+msgctxt "HorizonSetupTask"
+msgid "Downloading Java 25 for Horizon preparation"
+msgstr "Загрузка Java 25 для подготовки Horizon"
+
+msgctxt "HorizonSetupTask"
+msgid "Could not install Java 25: %1"
+msgstr "Не удалось установить Java 25. %1"
+
+msgctxt "HorizonSetupTask"
+msgid "No Java 25 package for Linux x86-64 was returned by Adoptium."
+msgstr "Adoptium не вернул пакет Java 25 для Linux x86-64."
+
+msgctxt "HorizonSetupTask"
+msgid "Could not retrieve Java 25 from Adoptium: %1"
+msgstr "Не удалось получить Java 25 с Adoptium. %1"
+
+msgctxt "HorizonSetupTask"
+msgid "Preparing Horizon resources"
+msgstr "Подготовка ресурсов Horizon"
+
+msgctxt "HorizonSetupTask"
+msgid "Could not start horizon-prepare."
+msgstr "Не удалось запустить horizon-prepare."
+
+msgctxt "HorizonSetupTask"
+msgid "horizon-prepare failed: %1"
+msgstr "Ошибка horizon-prepare. %1"
+
+msgctxt "HorizonSetupTask"
+msgid "The installed Horizon executables could not be verified."
+msgstr "Не удалось проверить установленные файлы Horizon."
+
+msgctxt "CustomPage"
+msgid "The loader downloads automatically. You can also choose a local file."
+msgstr "Загрузчик скачается автоматически. Можно также выбрать локальный файл."
+
+msgctxt "VanillaCreationTask"
+msgid "No verified archive is available for this ModLoader version."
+msgstr "Для этой версии ModLoader нет проверенного архива."
+
+msgctxt "VanillaCreationTask"
+msgid "Ornithe did not return a loader for this Minecraft version."
+msgstr "Ornithe не нашёл загрузчик для этой версии Minecraft."
+
+msgctxt "VanillaCreationTask"
+msgid "Downloading mod loader"
+msgstr "Загрузка загрузчика модов"
+
+msgctxt "VanillaCreationTask"
+msgid "Could not save the downloaded mod loader."
+msgstr "Не удалось сохранить скачанный загрузчик."
+
+msgctxt "VanillaCreationTask"
+msgid "Ornithe returned an incompatible game profile."
+msgstr "Ornithe вернул несовместимый профиль игры."
+
+msgctxt "VanillaCreationTask"
+msgid "Ornithe returned an invalid mappings list."
+msgstr "Ornithe вернул некорректный список маппингов."
+
+msgctxt "VanillaCreationTask"
+msgid "Could not download mod loader from %1. %2"
+msgstr "Не удалось скачать загрузчик с %1. %2"
+
+msgctxt "ModFilterWidget"
+msgid "Risugami’s ModLoader"
+msgstr "ModLoader от Risugami"
+
+msgctxt "MinecraftSettingsWidget"
+msgid "Risugami’s ModLoader"
+msgstr "ModLoader от Risugami"
+
+msgctxt "AppearanceWidget"
+msgid "Show Minecraft version and mod loader"
+msgstr "Показывать версию Minecraft и загрузчик модов"
+
+msgctxt "MainWindow"
+msgid "Add world or server shortcut…"
+msgstr "Добавить ярлык мира или сервера…"
+
+msgctxt "QuickPlayModel"
+msgid "Play"
+msgstr "Играть"
+
+msgctxt "QuickPlayModel"
+msgid "Edit shortcut…"
+msgstr "Изменить ярлык…"
+
+msgctxt "QuickPlayModel"
+msgid "Remove shortcut"
+msgstr "Удалить ярлык"
+
+msgctxt "QuickPlayModel"
+msgid "Add world or server…"
+msgstr "Добавить мир или сервер…"
+
+msgctxt "QuickPlayModel"
+msgid "World and server shortcuts"
+msgstr "Ярлыки миров и серверов"
+
+msgctxt "QuickPlayModel"
+msgid "Add world or server"
+msgstr "Добавить мир или сервер"
+
+msgctxt "QuickPlayModel"
+msgid "Edit shortcut"
+msgstr "Изменить ярлык"
+
+msgctxt "QuickPlayModel"
+msgid "Server"
+msgstr "Сервер"
+
+msgctxt "QuickPlayModel"
+msgid "World"
+msgstr "Мир"
+
+msgctxt "QuickPlayModel"
+msgid "Create a Java Edition instance first."
+msgstr "Сначала создайте экземпляр Java Edition."
+
+msgctxt "QuickPlayModel"
+msgid "Use the instance version"
+msgstr "Версия выбранной сборки"
+
+msgctxt "QuickPlayModel"
+msgid "Type"
+msgstr "Тип"
+
+msgctxt "QuickPlayModel"
+msgid "Instance"
+msgstr "Сборка"
+
+msgctxt "QuickPlayModel"
+msgid "Name"
+msgstr "Название"
+
+msgctxt "QuickPlayModel"
+msgid "Address or IP"
+msgstr "Адрес или IP"
+
+msgctxt "QuickPlayModel"
+msgid "Version label"
+msgstr "Подпись версии"
+
+msgctxt "QuickPlayModel"
+msgid "Instance unavailable"
+msgstr "Сборка недоступна"
+
+msgctxt "QuickPlayModel"
+msgid "The instance for this shortcut is unavailable."
+msgstr "Сборка для этого ярлыка недоступна."
+
+msgctxt "QuickPlayModel"
+msgid "Close the running game before using this shortcut."
+msgstr "Закройте запущенную игру, чтобы воспользоваться ярлыком."
+
+msgctxt "QuickPlayModel"
+msgid "This world is no longer in the selected instance."
+msgstr "В выбранной сборке больше нет этого мира."
+
+msgctxt "QuickPlayModel"
+msgid "This Minecraft version does not support opening a world directly."
+msgstr "Эта версия Minecraft не поддерживает прямой запуск мира."
+
+msgctxt "QuickPlayModel"
+msgid "The server address is invalid."
+msgstr "Неверный адрес сервера."
+
+msgctxt "QuickPlayModel"
+msgid "Could not open shortcut"
+msgstr "Не удалось открыть ярлык"
+
+msgctxt "WorldListPage"
+msgid "Add as shortcut"
+msgstr "Добавить как ярлык"
+
+msgctxt "ServersPage"
+msgid "Add as shortcut"
+msgstr "Добавить как ярлык"
+
+msgctxt "QuickPlayModel"
+msgid "Add as shortcut"
+msgstr "Добавить как ярлык"
+
+msgctxt "QuickPlayModel"
+msgid "Show version on shortcut"
+msgstr "Показывать версию на ярлыке"
+
+msgctxt "QuickPlayModel"
+msgid "Show address on shortcut"
+msgstr "Показывать адрес или IP на ярлыке"
+
+msgctxt "QuickPlayModel"
+msgid "Group"
+msgstr "Группа"
+
+msgctxt "QuickPlayModel"
+msgid "No group"
+msgstr "Без группы"
+
+msgctxt "QuickPlayModel"
+msgid "Rename shortcut"
+msgstr "Переименовать ярлык"
+
+msgctxt "QuickPlayModel"
+msgid "Copy shortcut"
+msgstr "Копировать ярлык"
+
+msgctxt "QuickPlayModel"
+msgid "Remove the shortcut “%1”?"
+msgstr "Удалить ярлык «%1»?"
+
+msgctxt "MainWindow"
+msgid "Shortcut Toolbar"
+msgstr "Панель ярлыка"
+
+msgctxt "MainWindow"
+msgid "Shortcut: %1"
+msgstr "Ярлык: %1"
+
+msgctxt "MainWindow"
+msgid "Launch the selected shortcut."
+msgstr "Запустить выбранный ярлык."
+
+msgctxt "MainWindow"
+msgid "Stop the game linked to this shortcut."
+msgstr "Остановить игру, связанную с этим ярлыком."
+
+msgctxt "MainWindow"
+msgid "Edit the selected shortcut."
+msgstr "Изменить выбранный ярлык."
+
+msgctxt "MainWindow"
+msgid "Change the selected shortcut's group."
+msgstr "Изменить группу выбранного ярлыка."
+
+msgctxt "MainWindow"
+msgid "Open the folder linked to this shortcut."
+msgstr "Открыть папку, связанную с этим ярлыком."
+
+msgctxt "MainWindow"
+msgid "Copy the selected shortcut."
+msgstr "Копировать выбранный ярлык."
+
+msgctxt "MainWindow"
+msgid "Delete the selected shortcut."
+msgstr "Удалить выбранный ярлык."
+
+msgctxt "MainWindow"
+msgid "Change the selected shortcut's icon."
+msgstr "Изменить значок выбранного ярлыка."
+
+msgctxt "MainWindow"
+msgid "Search instances and shortcuts"
+msgstr "Поиск сборок и ярлыков"
+
+msgctxt "MainWindow"
+msgid "Play time: %1"
+msgstr "Время игры: %1"
+
+msgctxt "MainWindow"
+msgid "Snapshots"
+msgstr "Снимки сборки"
+
+msgctxt "MainWindow"
+msgid "Create snapshot…"
+msgstr "Создать снимок…"
+
+msgctxt "MainWindow"
+msgid "Restore snapshot…"
+msgstr "Восстановить снимок…"
+
+msgctxt "PageContainer"
+msgid "Search settings"
+msgstr "Поиск по настройкам"
+
+msgctxt "PageContainer"
+msgid "No matching settings"
+msgstr "Настройки не найдены"
+
+msgctxt "AppearanceWidget"
+msgid "Show play time on the instance toolbar"
+msgstr "Показывать время игры на панели экземпляра"
+
+msgctxt "AppearanceWidget"
+msgid "Launcher font"
+msgstr "Шрифт лаунчера"
+
+msgctxt "AppearanceWidget"
+msgid "Load font…"
+msgstr "Загрузить шрифт…"
+
+msgctxt "AppearanceWidget"
+msgid "System font"
+msgstr "Системный шрифт"
+
+msgctxt "AppearanceWidget"
+msgid "Load a font"
+msgstr "Загрузить шрифт"
+
+msgctxt "AppearanceWidget"
+msgid "Fonts (*.ttf *.otf *.ttc)"
+msgstr "Шрифты (*.ttf *.otf *.ttc)"
+
+msgctxt "AppearanceWidget"
+msgid "The selected font could not be loaded."
+msgstr "Не удалось загрузить выбранный шрифт."
+
+msgctxt "InstanceSnapshots"
+msgid "Snapshots"
+msgstr "Снимки сборки"
+
+msgctxt "InstanceSnapshots"
+msgid "Close the game and finish active downloads first. To restore a snapshot, close the instance window as well."
+msgstr "Закрой игру и дождись завершения загрузок. Для восстановления снимка также закрой окно сборки."
+
+msgctxt "InstanceSnapshots"
+msgid "The snapshot could not be saved."
+msgstr "Не удалось сохранить снимок."
+
+msgctxt "InstanceSnapshots"
+msgid "Create snapshot"
+msgstr "Создать снимок"
+
+msgctxt "InstanceSnapshots"
+msgid "Include worlds"
+msgstr "Включить миры"
+
+msgctxt "InstanceSnapshots"
+msgid "Manual snapshot"
+msgstr "Ручной снимок"
+
+msgctxt "InstanceSnapshots"
+msgid "Snapshot saved."
+msgstr "Снимок сохранён."
+
+msgctxt "InstanceSnapshots"
+msgid "This instance has no snapshots yet."
+msgstr "У этой сборки пока нет снимков."
+
+msgctxt "InstanceSnapshots"
+msgid "Restore snapshot"
+msgstr "Восстановить снимок"
+
+msgctxt "InstanceSnapshots"
+msgid "Snapshot"
+msgstr "Снимок"
+
+msgctxt "InstanceSnapshots"
+msgid "Restore this snapshot? This also restores the worlds stored in it."
+msgstr "Восстановить снимок вместе с сохранёнными в нём мирами?"
+
+msgctxt "InstanceSnapshots"
+msgid "Restore this snapshot? Your current worlds will be kept."
+msgstr "Восстановить снимок? Текущие миры сохранятся."
+
+msgctxt "InstanceSnapshots"
+msgid "Before restoring a snapshot"
+msgstr "Перед восстановлением снимка"
+
+msgctxt "InstanceSnapshots"
+msgid "Could not restore the selected snapshot."
+msgstr "Не удалось восстановить выбранный снимок."
+
+msgctxt "InstanceSnapshots"
+msgid "Could not restore the selected snapshot. The original files are in %1."
+msgstr "Не удалось восстановить снимок. Исходные файлы находятся в %1."
+
+msgctxt "ModFolderPage"
+msgid "Before updating mods"
+msgstr "Перед обновлением модов"
+
+msgctxt "VersionPage"
+msgid "Before changing %1 version"
+msgstr "Перед сменой версии %1"
+
+msgctxt "VersionPage"
+msgid "Before installing a mod loader"
+msgstr "Перед установкой загрузчика модов"
+
+msgctxt "ManagedPackPage"
+msgid "Before updating the modpack"
+msgstr "Перед обновлением модпака"
+
+msgctxt "MainWindow"
+msgid "Search"
+msgstr "Поиск"
+
+msgctxt "AppearanceWidget"
+msgid "Open Fonts Folder"
+msgstr "Папка шрифтов"
+
+msgctxt "MainWindow"
+msgid "Fonts"
+msgstr "Шрифты"
+
+msgctxt "MainWindow"
+msgid "Open the launcher fonts folder."
+msgstr "Открыть папку шрифтов лаунчера."

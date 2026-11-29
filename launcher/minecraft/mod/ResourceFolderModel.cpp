@@ -748,18 +748,18 @@ QMenu* ResourceFolderModel::createHeaderContextMenu(QTreeView* tree)
     return menu;
 }
 
-QSortFilterProxyModel* ResourceFolderModel::createFilterProxyModel(QObject* parent)
-{
-    return new ProxyModel(parent);
-}
-
 SortType ResourceFolderModel::columnToSortKey(size_t column) const
 {
     Q_ASSERT(m_column_sort_keys.size() == columnCount());
     return m_column_sort_keys.at(column);
 }
 
-/* Standard Proxy Model for createFilterProxyModel */
+void ResourceFolderModel::ProxyModel::setResourceFilter(std::function<bool(const Resource&)> filter)
+{
+    m_resourceFilter = std::move(filter);
+    invalidate();
+}
+
 bool ResourceFolderModel::ProxyModel::filterAcceptsRow(int source_row, [[maybe_unused]] const QModelIndex& source_parent) const
 {
     auto* model = qobject_cast<ResourceFolderModel*>(sourceModel());
@@ -768,7 +768,7 @@ bool ResourceFolderModel::ProxyModel::filterAcceptsRow(int source_row, [[maybe_u
 
     const auto& resource = model->at(source_row);
 
-    return resource.applyFilter(filterRegularExpression());
+    return (!m_resourceFilter || m_resourceFilter(resource)) && resource.applyFilter(filterRegularExpression());
 }
 
 bool ResourceFolderModel::ProxyModel::lessThan(const QModelIndex& source_left, const QModelIndex& source_right) const
