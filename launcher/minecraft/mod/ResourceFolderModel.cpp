@@ -852,6 +852,11 @@ QMenu* ResourceFolderModel::createHeaderContextMenu(QTreeView* tree)
     return menu;
 }
 
+QSortFilterProxyModel* ResourceFolderModel::createFilterProxyModel(QObject* parent)
+{
+    return new ProxyModel(parent);
+}
+
 SortType ResourceFolderModel::columnToSortKey(size_t column) const
 {
     Q_ASSERT(m_columnSortKeys.size() == columnCount());

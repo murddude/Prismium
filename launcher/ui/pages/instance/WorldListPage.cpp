@@ -120,7 +120,7 @@ WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget
     m_ui->setupUi(this);
     connect(m_ui->actionAddShortcut, &QAction::triggered, this, [this] {
         const auto index = getSelectedWorld();
-        auto* world = static_cast<World*>(m_worlds->data(index, WorldList::ObjectRole).value<void*>());
+        auto* world = static_cast<World*>(index.data(WorldList::ObjectRole).value<void*>());
         if (world && world->isOnFS())
             QuickPlayModel::addShortcut(this, m_inst, world->name(), world->folderName(), true);
     });

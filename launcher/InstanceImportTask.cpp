@@ -67,11 +67,14 @@ InstanceImportTask::InstanceImportTask(QUrl sourceUrl, bool trustedSource, QWidg
 
 std::function<InstanceImportTask*()> InstanceImportTask::retryFactory() const
 {
-    return [url = m_sourceUrl, trusted = m_trustedSource, info = m_extra_info, name = static_cast<const InstanceName&>(*this),
+    return [url = m_sourceUrl, trusted = m_trustedSource, info = m_extraInfo, name = modifiedName(), original = originalName(),
+            originalVersion = version(), target = targetDir(),
             icon = m_instIcon, group = m_instGroup, confirm = shouldConfirmUpdate()]() mutable {
         auto* retry = new InstanceImportTask(url, trusted, nullptr, QMap(info));
         retry->m_resuming = true;
         retry->setName(name);
+        retry->setOriginalName(original, originalVersion);
+        retry->setTargetDir(target);
         retry->setIcon(icon);
         retry->setGroup(group);
         retry->setConfirmUpdate(confirm);

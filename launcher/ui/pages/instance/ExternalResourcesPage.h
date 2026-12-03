@@ -2,6 +2,7 @@
 
 #include <QJsonObject>
 #include <QMainWindow>
+#include "minecraft/mod/ResourceFolderModel.h"
 #include <QSortFilterProxyModel>
 
 #include "Application.h"

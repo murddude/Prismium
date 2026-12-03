@@ -36,7 +36,6 @@ class WideBar : public QToolBar {
         QAction* bar_action = nullptr;
         QAction* menu_action = nullptr;
         bool available = true;
-        bool user_visible = true;
     };
 
     auto getMatching(QAction* act) -> QList<BarEntry>::iterator;

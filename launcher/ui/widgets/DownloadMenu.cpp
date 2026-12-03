@@ -337,11 +337,15 @@ void DownloadMenu::add(Task* task, const QString& title, BaseInstance* instance,
         row->setToolTip(1, progress.details);
     });
 
-    connect(task, &QObject::destroyed, this, [this, task, item, retry, status] {
+    connect(task, &QObject::destroyed, this, [this, task, item, retry, status, instance = QPointer<BaseInstance>(instance)] {
         if (!m_active.remove(task))
             return;
+        if (instance)
+            instance->setProperty(downloadProperty, {});
         // Launch controllers can destroy unfinished steps when interrupting a launch.
         if (retry) {
+            if (selectedDownload() == item)
+                m_list->setCurrentItem(item);
             delete status;
             item->setText(1, tr("Cancelled"));
             rememberDownload(item, retry);
@@ -357,6 +361,8 @@ void DownloadMenu::add(Task* task, const QString& title, BaseInstance* instance,
                 m_active.remove(task);
                 if (instance)
                     instance->setProperty(downloadProperty, {});
+                if (selectedDownload() == item)
+                    m_list->setCurrentItem(item);
                 delete status;
                 const auto state = task->getState();
                 item->setText(1, task->wasSuccessful()                 ? tr("Completed")

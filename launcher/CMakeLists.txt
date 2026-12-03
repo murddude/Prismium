@@ -1206,6 +1206,8 @@ qt_add_resources(LAUNCHER_RESOURCES
     resources/breeze_light/breeze_light.qrc
     resources/flat/flat.qrc
     resources/flat_white/flat_white.qrc
+    resources/OSX/OSX.qrc
+    resources/iOS/iOS.qrc
     resources/documents/documents.qrc
     resources/translations/translations.qrc
     resources/fork_appearance.qrc

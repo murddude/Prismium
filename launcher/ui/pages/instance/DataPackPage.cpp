@@ -88,10 +88,6 @@ void DataPackPage::updateDataPacks()
     if (downloadInProgress())
         return;
 
-    if (m_instance->typeName() != "Minecraft") {
-        return;  // this is a null instance or a legacy instance
-    }
-
     if (APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
         QMessageBox::critical(this, tr("Error"), tr("Data pack updates are unavailable when metadata is disabled!"));
         return;
@@ -171,10 +167,6 @@ void DataPackPage::changeDataPackVersion()
     if (downloadInProgress())
         return;
 
-    if (m_instance->typeName() != "Minecraft") {
-        return;  // this is a null instance or a legacy instance
-    }
-
     if (APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
         QMessageBox::critical(this, tr("Error"), tr("Data pack updates are unavailable when metadata is disabled!"));
         return;
@@ -192,10 +184,10 @@ void DataPackPage::changeDataPackVersion()
         return;
     }
 
-    ResourceDownload::DataPackDownloadDialog mdownload(this, m_model, m_instance, true);
-    mdownload.setResourceMetadata(resource.metadata());
-    if (mdownload.exec() != 0)
-        queueDownloads(mdownload.getTasks(), tr("Download Data Packs"));
+    m_downloadDialog = ResourceDownload::ResourceDownloadDialog::createDataPack(this, m_model, m_instance, true);
+    m_downloadDialog->setResourceMetadata(resource.metadata());
+    connect(m_downloadDialog, &QDialog::finished, this, &DataPackPage::downloadDialogFinished);
+    m_downloadDialog->open();
 }
 
 GlobalDataPackPage::GlobalDataPackPage(MinecraftInstance* instance, QWidget* parent) : QWidget(parent), m_instance(instance)

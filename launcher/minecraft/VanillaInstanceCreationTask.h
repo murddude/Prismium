@@ -1,8 +1,11 @@
 #pragma once
 
+#include "BaseVersion.h"
 #include "InstanceTask.h"
+#include "minecraft/MinecraftInstance.h"
 
 #include <functional>
+#include <memory>
 #include <utility>
 
 class VanillaCreationTask final : public InstanceTask {

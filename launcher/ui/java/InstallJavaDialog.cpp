@@ -199,8 +199,8 @@ QStringList getRecommendedJavaVersionsFromVersionList(const Meta::VersionList::P
 }  // namespace
 namespace Java {
 
-InstallDialog::InstallDialog(const QString& uid, MinecraftInstance* instance, QWidget* parent)
-    : QDialog(parent), m_container(new PageContainer(this, QString(), this)), m_buttons(new QDialogButtonBox(this))
+InstallDialog::InstallDialog(const QString& uid, MinecraftInstance* instance, QWidget* parent, bool background)
+    : QDialog(parent), m_container(new PageContainer(this, QString(), this)), m_buttons(new QDialogButtonBox(this)), m_background(background)
 {
     auto* layout = new QVBoxLayout(this);
 // small margins look ugly on macOS on modal windows
@@ -377,51 +377,11 @@ bool startJavaDownload(DownloadMenu* menu, const std::shared_ptr<Metadata>& meta
 
 void InstallDialog::done(int result)
 {
-    if (result == Accepted) {
-        auto* page = pageCast(m_container->selectedPage());
-        if (page->selectedVersion()) {
-            auto meta = std::dynamic_pointer_cast<Java::Metadata>(page->selectedVersion());
-            if (meta) {
-                Task::Ptr task;
-                auto finalPath = FS::PathCombine(APPLICATION->javaPath(), meta->m_name);
-                auto deletePath = [finalPath] { FS::deletePath(finalPath); };
-                switch (meta->downloadType) {
-                    case Java::DownloadType::Manifest:
-                        task = makeShared<ManifestDownloadTask>(meta->url, finalPath, meta->checksumType, meta->checksumHash);
-                        break;
-                    case Java::DownloadType::Archive:
-                        task = makeShared<ArchiveDownloadTask>(meta->url, finalPath, meta->checksumType, meta->checksumHash);
-                        break;
-                    case Java::DownloadType::Unknown:
-                        QString error = QString(tr("Could not determine Java download type!"));
-                        CustomMessageBox::selectable(this, tr("Error"), error, QMessageBox::Warning)->show();
-                        deletePath();
-                        return;
-                }
-#if defined(Q_OS_MACOS)
-                auto seq = makeShared<SequentialTask>(tr("Install Java"));
-                seq->addTask(task);
-                seq->addTask(makeShared<Java::SymlinkTask>(finalPath));
-                task = seq;
-#endif
-                connect(task.get(), &Task::failed, this, [this, &deletePath](const QString& reason) {
-                    QString error = QString("Java download failed: %1").arg(reason);
-                    CustomMessageBox::selectable(this, tr("Error"), error, QMessageBox::Warning)->show();
-                    deletePath();
-                });
-                connect(task.get(), &Task::aborted, this, deletePath);
-                ProgressDialog pg(this);
-                pg.showSkipButton();
-                pg.execWithTask(task.get());
-            } else {
-                return;
-            }
-        } else {
-            return;
-        }
+    if (result != Accepted) {
+        QDialog::done(result);
+        return;
     }
-
-    auto meta = std::dynamic_pointer_cast<Java::Metadata>(pageCast(container->selectedPage())->selectedVersion());
+    auto meta = std::dynamic_pointer_cast<Java::Metadata>(pageCast(m_container->selectedPage())->selectedVersion());
     if (!meta)
         return;
 
@@ -444,7 +404,7 @@ void InstallDialog::done(int result)
     });
     connect(task.get(), &Task::aborted, this, deletePath);
     ProgressDialog dialog(this);
-    dialog.setSkipButton(true, tr("Abort"));
+    dialog.showSkipButton(tr("Abort"));
     dialog.execWithTask(task.get());
     QDialog::done(result);
 }

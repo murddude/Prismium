@@ -256,6 +256,7 @@ void ModFilterWidget::prepareBasicFilter()
         m_ui->legacyFabric->setChecked(loaders.testAnyFlag(ModPlatform::LegacyFabric));
         m_ui->ornithe->setChecked(loaders.testAnyFlag(ModPlatform::Ornithe));
         m_ui->rift->setChecked(loaders.testAnyFlag(ModPlatform::Rift));
+        m_ui->risugami->setChecked(loaders.testAnyFlag(ModPlatform::Risugami));
         m_filter->loaders = loaders;
         auto def = m_instance->getPackProfile()->getComponentVersion("net.minecraft");
         m_filter->versions.emplace_back(def);

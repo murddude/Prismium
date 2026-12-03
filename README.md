@@ -22,6 +22,7 @@
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$HOME/.local/opt/prism-launcher-fork" \
+  -DLauncher_ENABLE_JAVA_DOWNLOADER=ON \
   -DLauncher_BUILD_PLATFORM=community-fork
 cmake --build build --parallel
 cmake --install build
@@ -34,7 +35,7 @@ cmake --install build
   --dir "$HOME/.local/share/PrismLauncher-Fork"
 ```
 
-Тег форка использует собственную нумерацию `fork-v0.1.1`. Номер 11.1.1 в сборке обозначает версию исходного Prism Launcher.
+Форк использует собственную нумерацию тегов. Номер 12.0.0 в сборке берётся из исходников Prism Launcher.
 
 ### Сервисы и локальные ресурсы
 

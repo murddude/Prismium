@@ -170,7 +170,7 @@ void QuickPlayModel::refreshPresentation()
         if (auto* instance = javaInstance(APPLICATION->instances()->getInstanceById(shortcut.value("instance").toString()))) {
             auto* profile = instance->getPackProfile();
             if (profile->getComponentVersion("net.minecraft").isEmpty() && !profile->getCurrentTask())
-                profile->reload(Net::Mode::Offline);
+                static_cast<void>(profile->reload(Net::Mode::Offline));
         }
     }
     if (!m_shortcuts.isEmpty())
@@ -452,7 +452,7 @@ void QuickPlayModel::launchShortcut(QWidget* parent, const QString& id)
         else if (!instance->traits().contains("feature:is_quick_play_singleplayer")) {
             auto* profile = instance->getPackProfile();
             if (!profile->getCurrentTask())
-                profile->reload(Net::Mode::Offline);
+                static_cast<void>(profile->reload(Net::Mode::Offline));
             if (!instance->traits().contains("feature:is_quick_play_singleplayer"))
                 error = tr("This Minecraft version does not support opening a world directly.");
         }

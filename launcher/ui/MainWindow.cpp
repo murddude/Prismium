@@ -445,7 +445,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
                     if (auto* instance = dynamic_cast<MinecraftInstance*>(instances->at(row))) {
                         auto* profile = instance->getPackProfile();
                         if (profile->getComponentVersion("net.minecraft").isEmpty() && !profile->getCurrentTask())
-                            profile->reload(Net::Mode::Offline);
+                            static_cast<void>(profile->reload(Net::Mode::Offline));
                     }
                 }
             }
@@ -717,7 +717,7 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
             actions.removeAll(ui->actionCreateInstanceShortcut);
         }
         if (!isShortcut) {
-            auto* snapshots = new QMenu(tr("Snapshots"), &myMenu);
+            auto* snapshots = new QMenu(tr("Snapshots"), menu);
             snapshots->setIcon(QIcon::fromTheme("copy"));
             snapshots->addAction(tr("Create snapshot…"), this, [this, id] {
                 if (auto* instance = APPLICATION->instances()->getInstanceById(id))

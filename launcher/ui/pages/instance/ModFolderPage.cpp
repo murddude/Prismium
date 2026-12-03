@@ -188,11 +188,7 @@ void ModFolderPage::downloadMods()
     if (downloadInProgress())
         return;
 
-    if (m_instance->typeName() != "Minecraft") {
-        return;  // this is a null instance or a legacy instance
-    }
-
-    auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
+    auto* profile = m_instance->getPackProfile();
     if (!profile->getSupportedModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
@@ -218,11 +214,7 @@ void ModFolderPage::updateMods(bool includeDeps, std::vector<ModPlatform::Indexe
     if (downloadInProgress())
         return;
 
-    if (m_instance->typeName() != "Minecraft") {
-        return;  // this is a null instance or a legacy instance
-    }
-
-    auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
+    auto* profile = m_instance->getPackProfile();
     if (!profile->getSupportedModLoaders().has_value() && handleNoModLoader()) {
         return;
     }

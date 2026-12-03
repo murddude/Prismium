@@ -176,7 +176,8 @@ QMenu* WideBar::createContextMenu(QWidget* parent, const QString& title)
                 contextMenu->addSeparator();
                 break;
             case BarEntry::Type::Action:
-                contextMenu->addAction(item.menu_action);
+                if (item.available)
+                    contextMenu->addAction(item.menu_action);
                 break;
         }
     }
@@ -200,8 +201,7 @@ void WideBar::setActionAvailable(QAction* action, bool available)
     if (entry == m_entries.end() || entry->available == available)
         return;
     entry->available = available;
-    entry->bar_action->setVisible(available && entry->user_visible);
-    m_menu_state = MenuState::Dirty;
+    entry->bar_action->setVisible(available);
 }
 
 #include "WideBar.moc"

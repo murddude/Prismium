@@ -175,6 +175,7 @@ int getMappedModLoader(ModPlatform::ModLoaderType loaders)
         case ModPlatform::LegacyFabric:
         case ModPlatform::Ornithe:
         case ModPlatform::Rift:
+        case ModPlatform::Risugami:
         case ModPlatform::None:
             break;  // not supported
     }

@@ -29,18 +29,18 @@ jobs:
           build-type: Release
           artifact-name: Fork-Windows-x64
           vcvars-arch: amd64
-          qt-version: 6.10.2
+          qt-version: 6.11.2
 
       - name: Configure
         shell: pwsh
         run: |
-          cmake --preset windows_msvc -DVCPKG_TARGET_TRIPLET=x64-windows -DLauncher_UPDATER_GITHUB_REPO= -DLauncher_BUILD_ARTIFACT=
+          cmake --preset ci -DVCPKG_TARGET_TRIPLET=x64-windows -DLauncher_UPDATER_GITHUB_REPO= -DLauncher_BUILD_ARTIFACT=
 
       - name: Build
-        run: cmake --build --preset windows_msvc --config Release --parallel -- -k 0
+        run: cmake --build --preset ci --config Release --parallel -- -k 0
 
       - name: Test
-        run: ctest --preset windows_msvc --build-config Release --output-on-failure --no-tests=error
+        run: ctest --preset ci --build-config Release --output-on-failure --no-tests=error
 
       - name: Package portable launcher
         shell: pwsh

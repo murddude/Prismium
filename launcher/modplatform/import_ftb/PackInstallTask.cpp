@@ -85,22 +85,7 @@ void PackInstallTask::copySettings()
                     components->setComponentVersion("org.quiltmc.quilt-loader", m_pack.loaderVersion, true);
                     break;
                 }
-                case ModPlatform::Cauldron:
-                    break;
-                case ModPlatform::LiteLoader:
-                    break;
-                case ModPlatform::DataPack:
-                    break;
-                case ModPlatform::Babric:
-                    break;
-                case ModPlatform::BTA:
-                    break;
-                case ModPlatform::LegacyFabric:
-                    break;
-                case ModPlatform::Ornithe:
-                    break;
-                case ModPlatform::Rift:
-                case ModPlatform::Risugami:
+                default:
                     break;
             }
         }

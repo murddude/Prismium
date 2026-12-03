@@ -471,7 +471,6 @@ class ServersModel : public QAbstractListModel {
             connect(task, &Task::finished, this, [this, task, row, address = server.m_address] {
                 if (row >= m_servers.size() || m_servers[row].m_address != address)
                     return;
-                }
                 m_servers[row].m_currentPlayers = task->m_outputOnlinePlayers;
                 m_servers[row].m_version = task->m_outputVersion;
                 emit dataChanged(index(row, 0), index(row, COLUMN_COUNT - 1));
@@ -576,10 +575,11 @@ ServersPage::ServersPage(MinecraftInstance* inst, QWidget* parent) : QMainWindow
 {
     ui->setupUi(this);
     connect(ui->actionAddShortcut, &QAction::triggered, this, [this] {
+        if (ui->serversView->selectionModel()->selectedRows().size() != 1)
+            return;
         if (const auto* server = m_model->at(currentServer))
             QuickPlayModel::addShortcut(this, m_inst, server->m_name, server->m_address.trimmed(), false, server->m_version);
     });
-    m_inst = inst;
     m_model = new ServersModel(inst->gameRoot(), this);
     ui->serversView->setIconSize(QSize(64, 64));
     ui->serversView->setModel(m_model);

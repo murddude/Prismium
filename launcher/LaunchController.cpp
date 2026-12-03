@@ -432,7 +432,7 @@ void LaunchController::launchInstance()
             connect(task.get(), &Task::aborted, this, &LaunchController::emitAborted);
             APPLICATION->showMainWindow()->downloads()->track(
                 task.get(), tr("Installing Horizon"),
-                [instance = QPointer<BaseInstance>(m_instance), account = m_accountToUse] {
+                [instance = QPointer<MinecraftInstance>(m_instance), account = m_accountToUse] {
                     return instance && !instance->isRunning() && APPLICATION->launch(instance, LaunchMode::Normal, nullptr, account);
                 });
             task->start();

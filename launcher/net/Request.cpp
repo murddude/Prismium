@@ -120,7 +120,8 @@ void Request::addValidator(Validator* v)
 
 void Request::executeTask()
 {
-    setStatus(tr("Requesting %1").arg(StringUtils::truncateUrlHumanFriendly(m_url, 80)));
+    const auto name = m_destinationFileName.isEmpty() ? StringUtils::truncateUrlHumanFriendly(m_url, 80) : m_destinationFileName;
+    setStatus(tr("Requesting %1").arg(name));
 
     if (m_network == nullptr) {
 #ifdef LAUNCHER_APPLICATION
@@ -571,6 +572,7 @@ auto Request::makeFile(const QUrl& url, const QString& path, Options options) ->
 {
     auto dl = Ptr(new Request(url, options, QString("FILE:") + url.toString()));
     dl->m_sink = std::make_unique<FileSink>(path);
+    dl->m_destinationFileName = QFileInfo(path).fileName();
 
     return dl;
 }

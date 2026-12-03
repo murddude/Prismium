@@ -148,28 +148,6 @@ bool ManagedPackPage::shouldDisplay() const
     return m_inst->isManagedPack();
 }
 
-bool ManagedPackPage::runUpdateTask(InstanceTask* task)
-{
-    Q_ASSERT(task);
-
-    const unique_qobject_ptr<Task> wrappedTask(APPLICATION->instances()->wrapInstanceTask(task));
-
-    connect(wrappedTask.get(), &Task::failed, this,
-            [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
-    connect(wrappedTask.get(), &Task::succeeded, this, [this, task]() {
-        QStringList warnings = task->warnings();
-        if (warnings.count()) {
-            CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n'), QMessageBox::Warning)->show();
-        }
-    });
-
-    ProgressDialog loadDialog(this);
-    loadDialog.showSkipButton();
-    loadDialog.execWithTask(wrappedTask.get());
-
-    return wrappedTask->wasSuccessful();
-}
-
 void ManagedPackPage::suggestVersion()
 {
     ui->updateButton->setText(tr("Update Pack"));
@@ -277,31 +255,6 @@ void ModrinthManagedPackPage::suggestVersion()
     ui->changelogTextBrowser->setHtml(StringUtils::htmlListPatch(markdownToHTML(version.changelog.toUtf8())));
 
     ManagedPackPage::suggestVersion();
-}
-
-/// @brief Called when the update task has completed.
-/// Internally handles the closing of the instance window if the update was successful and shows a message box.
-/// @param did_succeed Whether the update task was successful.
-void ManagedPackPage::onUpdateTaskCompleted(bool didSucceed) const
-{
-    // Close the window if the update was successful
-    if (didSucceed) {
-        if (m_instanceWindow != nullptr) {
-            m_instanceWindow->close();
-        }
-
-        CustomMessageBox::selectable(nullptr, tr("Update Successful"),
-                                     tr("The instance updated to pack version %1 successfully.").arg(m_inst->getManagedPackVersionName()),
-                                     QMessageBox::Information)
-            ->show();
-    } else {
-        CustomMessageBox::selectable(
-            nullptr, tr("Update Failed"),
-            tr("The instance failed to update to pack version %1. Please check launcher logs for more information.")
-                .arg(m_inst->getManagedPackVersionName()),
-            QMessageBox::Critical)
-            ->show();
-    }
 }
 
 void ModrinthManagedPackPage::update()

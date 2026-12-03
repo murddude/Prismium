@@ -1161,10 +1161,10 @@ bool InstanceList::replaceWithSnapshot(const QString& id, const QString& restore
     replacement->settings()->set("lastTimePlayed", static_cast<qlonglong>(current->lastTimePlayed()));
     auto previous = std::move(m_instances.at(row));
     m_instances.at(row) = std::move(replacement);
-    connect(m_instances.at(row).get(), &MinecraftInstance::propertiesChanged, this, &InstanceList::propertiesChanged);
+    auto* installed = m_instances.at(row).get();
+    connect(installed, &MinecraftInstance::propertiesChanged, this, [this, installed] { propertiesChanged(installed); });
     previous->invalidate();
     emit dataChanged(index(row), index(row));
-    updateTotalPlayTime();
     emit instanceSelectRequest(id);
     return true;
 }

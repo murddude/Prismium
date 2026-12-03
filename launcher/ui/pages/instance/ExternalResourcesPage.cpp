@@ -207,7 +207,7 @@ void ExternalResourcesPage::retranslate()
 namespace {
 QString groupResourceKey(const Resource& resource)
 {
-    auto fileName = resource.internal_id();
+    auto fileName = resource.internalId();
     if (fileName.endsWith(".disabled"))
         fileName.chop(9);
     return fileName;

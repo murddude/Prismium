@@ -94,7 +94,7 @@
 #include <QCommandLineParser>
 #include <QDebug>
 #include <QDir>
-#include <QDirIterator>
+#include <QDirListing>
 #include <QTemporaryDir>
 #include <QFileInfo>
 #include <QProcess>
@@ -663,10 +663,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         QTemporaryDir staging(parent.filePath(".fork-theme-XXXXXX"));
         if (!staging.isValid())
             continue;
-        QDirIterator files(source.path(), QDir::Files, QDirIterator::Subdirectories);
         bool copied = true;
-        while (files.hasNext()) {
-            const auto file = files.next();
+        const auto flags = QDirListing::IteratorFlag::FilesOnly | QDirListing::IteratorFlag::Recursive;
+        for (const auto& entry : QDirListing(source.path(), flags)) {
+            const auto file = entry.filePath();
             const auto target = staging.filePath(source.relativeFilePath(file));
             if (!QDir().mkpath(QFileInfo(target).absolutePath()) || !QFile::copy(file, target)) {
                 copied = false;
@@ -1640,10 +1640,9 @@ bool Application::launch(MinecraftInstance* instance,
             QMetaObject::invokeMethod(m_mainWindow->downloads(), &DownloadMenu::openPopup, Qt::QueuedConnection);
         return false;
     }
-    const bool minecraft = instance->typeName() == "Minecraft";
-    const bool horizon = minecraft && (instance->settings()->get("HorizonAutoInstall").toBool() ||
-                                     !instance->settings()->get("HorizonClientPath").toString().isEmpty());
-    if (minecraft && !horizon && !instance->settings()->get("HorizonLauncherPath").toString().isEmpty()) {
+    const bool horizon = instance->settings()->get("HorizonAutoInstall").toBool() ||
+                         !instance->settings()->get("HorizonClientPath").toString().isEmpty();
+    if (!horizon && !instance->settings()->get("HorizonLauncherPath").toString().isEmpty()) {
         QMessageBox::warning(m_mainWindow, tr("Could not start Horizon"),
                              tr("This instance uses the old Horizon launcher. Create a Horizon instance with horizon-client and prepared resources."));
         return false;
@@ -1831,7 +1830,7 @@ ViewLogWindow* Application::showLogWindow()
 
 bool Application::hasInstanceWindow(const QString& id) const
 {
-    const auto* instance = m_instances->getInstanceById(id);
+    auto* instance = m_instances->getInstanceById(id);
     return instance && (instance->window() || instance->launchController());
 }
 

@@ -23,7 +23,7 @@
 #include "settings/INISettingsObject.h"
 
 VanillaCreationTask::VanillaCreationTask(BaseVersion::Ptr version, QString loader, BaseVersion::Ptr loader_version)
-    : InstanceCreationTask()
+    : InstanceTask()
     , m_version(std::move(version))
     , m_using_loader(true)
     , m_loader(std::move(loader))
