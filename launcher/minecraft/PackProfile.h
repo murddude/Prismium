@@ -77,10 +77,10 @@ class PackProfile : public QAbstractListModel {
     void buildingFromScratch();
 
     /// install more jar mods
-    void installJarMods(QStringList selectedFiles);
+    bool installJarMods(QStringList selectedFiles);
 
     /// install a jar/zip as a replacement for the main jar
-    void installCustomJar(QString selectedFile);
+    bool installCustomJar(QString selectedFile);
 
     /// install MMC/Prism component files
     bool installComponents(QStringList selectedFiles);

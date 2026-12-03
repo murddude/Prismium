@@ -44,6 +44,7 @@
 #include "BuildConfig.h"
 
 #include "DataMigrationTask.h"
+#include "Json.h"
 #include "java/JavaInstallList.h"
 #include "net/PasteUpload.h"
 #include "tasks/Task.h"
@@ -52,6 +53,7 @@
 #include "ui/MainWindow.h"
 #include "ui/ToolTipFilter.h"
 #include "ui/ViewLogWindow.h"
+#include "ui/widgets/DownloadMenu.h"
 
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/instanceview/AccessibleInstanceView.h"
@@ -93,6 +95,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
+#include <QProcess>
 #include <QFileOpenEvent>
 #include <QIcon>
 #include <QLibraryInfo>
@@ -121,6 +124,7 @@
 
 #include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
+#include "ui/widgets/LauncherFonts.h"
 
 #include "meta/Index.h"
 #include "translations/TranslationsModel.h"
@@ -821,6 +825,15 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Instance
         m_settings->registerSetting("InstSortMode", "Name");
+        m_settings->registerSetting("TrustedHorizonPrograms", "[]");
+        m_settings->registerSetting("InstanceViewMode", "Grouped");
+        m_settings->registerSetting("ShowInstanceDetails", false);
+        m_settings->registerSetting("ShowInstanceToolbarPlayTime", false);
+        m_settings->registerSetting("LauncherFont", "");
+        m_settings->registerSetting("LauncherFontFile", "");
+        m_settings->registerSetting("QuickPlayShortcuts", "[]");
+        m_settings->registerSetting("FloatingInstancePositions", "{}");
+        m_settings->registerSetting("InstanceToolbarSide", "Left");
         m_settings->registerSetting("InstRenamingMode", "AskEverytime");
         m_settings->registerSetting("EditInstanceOnDoubleClick", false);
         m_settings->registerSetting("SelectedInstance", QString());
@@ -1236,6 +1249,23 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         installEventFilter(new ToolTipFilter);
     }
 
+    m_systemUiFont = QApplication::font();
+    LauncherFonts::loadFolder();
+    LauncherFonts::load(settings()->get("LauncherFontFile").toString());
+    const auto loadFont = [this] {
+        auto selected = m_systemUiFont;
+        const auto family = settings()->get("LauncherFont").toString();
+        if (!family.isEmpty())
+            selected.setFamily(family);
+        // Qt's stylesheet style caches widget fonts. Apply the new default before it repolishes them.
+        if (!styleSheet().isEmpty())
+            setStyleSheet({});
+        QApplication::setFont(selected);
+        LauncherFonts::refreshStyleSheet();
+    };
+    connect(settings()->getSetting("LauncherFont").get(), &Setting::SettingChanged, this, loadFont);
+    loadFont();
+
     // the setup wizard applies the selected theme itself before it is shown
     if (!createSetupWizard()) {
         m_themeManager->applyCurrentlySelectedTheme(true);
@@ -1569,9 +1599,22 @@ bool Application::launch(MinecraftInstance* instance,
                          MinecraftAccountPtr accountToUse,
                          const QString& offlineName)
 {
+    if (DownloadMenu::isBusy(instance)) {
+        if (m_mainWindow)
+            QMetaObject::invokeMethod(m_mainWindow->downloads(), &DownloadMenu::openPopup, Qt::QueuedConnection);
+        return false;
+    }
+    const bool minecraft = instance->typeName() == "Minecraft";
+    const bool horizon = minecraft && (instance->settings()->get("HorizonAutoInstall").toBool() ||
+                                     !instance->settings()->get("HorizonClientPath").toString().isEmpty());
+    if (minecraft && !horizon && !instance->settings()->get("HorizonLauncherPath").toString().isEmpty()) {
+        QMessageBox::warning(m_mainWindow, tr("Could not start Horizon"),
+                             tr("This instance uses the old Horizon launcher. Create a Horizon instance with horizon-client and prepared resources."));
+        return false;
+    }
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
-    } else if (instance->canLaunch()) {
+    } else if ((instance->canLaunch() || (horizon && !instance->isRunning())) && !instance->launchController()) {
         if (instance->window() != nullptr) {
             if (!instance->window()->saveAll()) {
                 return false;
@@ -1639,7 +1682,7 @@ void Application::subRunningInstance()
     }
     m_runningInstances--;
     if (m_runningInstances == 0) {
-        emit updateAllowedChanged(true);
+        emit updateAllowedChanged(updatesAreAllowed());
     }
 }
 
@@ -1648,9 +1691,14 @@ bool Application::shouldExitNow() const
     return m_runningInstances == 0 && m_openWindows == 0;
 }
 
+bool Application::hasActiveDownloads() const
+{
+    return m_mainWindow && m_mainWindow->downloads()->hasActiveDownloads();
+}
+
 bool Application::updatesAreAllowed() const
 {
-    return m_runningInstances == 0;
+    return m_runningInstances == 0 && !hasActiveDownloads();
 }
 
 void Application::updateIsRunning(bool running)
@@ -1693,6 +1741,7 @@ void Application::ShowGlobalSettings(class QWidget* parent, QString openPage)
     {
         SettingsObject::Lock lock(APPLICATION->settings());
         PageDialog dlg(m_globalSettingsProvider.get(), std::move(openPage), parent);
+        dlg.enableSearch();
         connect(&dlg, &PageDialog::applied, this, &Application::globalSettingsApplied);
         dlg.exec();
     }
@@ -1707,6 +1756,7 @@ MainWindow* Application::showMainWindow(bool minimized)
     } else {
         m_mainWindow = new MainWindow();
         m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
+        m_mainWindow->restoreInstanceToolbarSide();
         m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
 
         if (minimized) {
@@ -1741,6 +1791,12 @@ ViewLogWindow* Application::showLogWindow()
         m_openWindows++;
     }
     return m_viewLogWindow;
+}
+
+bool Application::hasInstanceWindow(const QString& id) const
+{
+    const auto* instance = m_instances->getInstanceById(id);
+    return instance && (instance->window() || instance->launchController());
 }
 
 InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, const QString& page)

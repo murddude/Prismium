@@ -57,6 +57,11 @@ PageDialog::PageDialog(BasePageProvider* pageProvider, QString defaultId, QWidge
     restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("PagedGeometry").toString().toUtf8()));
 }
 
+void PageDialog::enableSearch()
+{
+    m_container->enableSearch();
+}
+
 void PageDialog::accept()
 {
     if (handleClose())

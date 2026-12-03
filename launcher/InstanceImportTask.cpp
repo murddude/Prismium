@@ -65,6 +65,20 @@ InstanceImportTask::InstanceImportTask(QUrl sourceUrl, bool trustedSource, QWidg
     : m_sourceUrl(std::move(sourceUrl)), m_trustedSource(trustedSource), m_extraInfo(std::move(extraInfo)), m_parent(parent)
 {}
 
+std::function<InstanceImportTask*()> InstanceImportTask::retryFactory() const
+{
+    return [url = m_sourceUrl, trusted = m_trustedSource, info = m_extra_info, name = static_cast<const InstanceName&>(*this),
+            icon = m_instIcon, group = m_instGroup, confirm = shouldConfirmUpdate()]() mutable {
+        auto* retry = new InstanceImportTask(url, trusted, nullptr, QMap(info));
+        retry->m_resuming = true;
+        retry->setName(name);
+        retry->setIcon(icon);
+        retry->setGroup(group);
+        retry->setConfirmUpdate(confirm);
+        return retry;
+    };
+}
+
 bool InstanceImportTask::abort()
 {
     if (!canAbort()) {
@@ -97,10 +111,12 @@ void InstanceImportTask::downloadFromUrl()
     const QString path(m_sourceUrl.host() + '/' + m_sourceUrl.path());
 
     auto entry = APPLICATION->metacache()->resolveEntry("general", path);
-    entry->setStale(true);
+    if (!m_resuming)
+        entry->setStale(true);
     m_archivePath = entry->getFullPath();
 
     auto filesNetJob = makeShared<NetJob>(tr("Modpack download"), APPLICATION->network());
+    filesNetJob->setAskRetry(false);
     filesNetJob->addNetAction(Net::ApiRequest::makeCached(m_sourceUrl, entry));
 
     connect(filesNetJob.get(), &NetJob::succeeded, this, &InstanceImportTask::processZipPack);

@@ -38,6 +38,7 @@
 #include <QFuture>
 #include <QFutureWatcher>
 #include <QUrl>
+#include <functional>
 #include "InstanceTask.h"
 
 class InstanceImportTask : public InstanceTask {
@@ -46,6 +47,8 @@ class InstanceImportTask : public InstanceTask {
     explicit InstanceImportTask(QUrl sourceUrl, bool trustedSource, QWidget* parent = nullptr, QMap<QString, QString> extraInfo = {});
     ~InstanceImportTask() override = default;
     bool abort() override;
+    std::function<InstanceImportTask*()> retryFactory() const;
+    void setDialogParent(QWidget* parent) { m_parent = parent; }
 
    protected:
     //! Entry point for tasks.
@@ -65,6 +68,7 @@ class InstanceImportTask : public InstanceTask {
    private: /* data */
     QUrl m_sourceUrl;
     bool m_trustedSource;
+    bool m_resuming = false;
     QString m_archivePath;
     Task::Ptr m_task;
     enum class ModpackType : std::uint8_t {

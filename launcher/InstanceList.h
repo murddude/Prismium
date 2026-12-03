@@ -142,6 +142,7 @@ class InstanceList : public QAbstractListModel {
      * should_override is used when another similar instance already exists, and we want to override it
      * - for instance, when updating it.
      */
+    bool replaceWithSnapshot(const QString& id, const QString& restored);
     bool commitStagedInstance(const QString& keyPath, const InstanceTask& instanceTask, QString groupName);
 
     Qt::DropActions supportedDragActions() const override;

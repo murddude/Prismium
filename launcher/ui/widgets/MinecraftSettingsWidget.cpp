@@ -121,7 +121,7 @@ MinecraftSettingsWidget::MinecraftSettingsWidget(MinecraftInstance* instance, QW
         });
 
         for (auto* c : { m_ui->neoForge, m_ui->forge, m_ui->fabric, m_ui->quilt, m_ui->liteLoader, m_ui->babric, m_ui->btaBabric,
-                         m_ui->legacyFabric, m_ui->ornithe, m_ui->rift }) {
+                         m_ui->legacyFabric, m_ui->ornithe, m_ui->rift, m_ui->risugami }) {
             connect(c, &QCheckBox::checkStateChanged, this, &MinecraftSettingsWidget::saveSelectedLoaders);
         }
         auto latestVersion = m_instance->settings()->getSetting("UseLatestMinecraftVersion");
@@ -271,7 +271,7 @@ void MinecraftSettingsWidget::loadSettings()
         updateAccountsMenu(*settings);
 
         auto blockSignalsCheckBoxes = { m_ui->neoForge, m_ui->forge,     m_ui->fabric,       m_ui->quilt,   m_ui->liteLoader,
-                                        m_ui->babric,   m_ui->btaBabric, m_ui->legacyFabric, m_ui->ornithe, m_ui->rift };
+                                        m_ui->babric,   m_ui->btaBabric, m_ui->legacyFabric, m_ui->ornithe, m_ui->rift, m_ui->risugami };
         m_ui->loaderGroup->blockSignals(true);
         for (auto* c : blockSignalsCheckBoxes) {
             c->blockSignals(true);
@@ -293,6 +293,7 @@ void MinecraftSettingsWidget::loadSettings()
             m_ui->legacyFabric->setChecked(loaders.contains(getModLoaderAsString(ModPlatform::LegacyFabric)));
             m_ui->ornithe->setChecked(loaders.contains(getModLoaderAsString(ModPlatform::Ornithe)));
             m_ui->rift->setChecked(loaders.contains(getModLoaderAsString(ModPlatform::Rift)));
+            m_ui->risugami->setChecked(loaders.contains(getModLoaderAsString(ModPlatform::Risugami)));
         } else {
             auto instLoaders = m_instance->getPackProfile()->getSupportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
 
@@ -306,6 +307,7 @@ void MinecraftSettingsWidget::loadSettings()
             m_ui->legacyFabric->setChecked(instLoaders.testAnyFlags(ModPlatform::LegacyFabric));
             m_ui->ornithe->setChecked(instLoaders.testAnyFlags(ModPlatform::Ornithe));
             m_ui->rift->setChecked(instLoaders.testAnyFlags(ModPlatform::Rift));
+            m_ui->risugami->setChecked(instLoaders.testAnyFlags(ModPlatform::Risugami));
         }
 
         m_ui->loaderGroup->blockSignals(false);
@@ -608,6 +610,8 @@ void MinecraftSettingsWidget::saveSelectedLoaders()
         loaders << getModLoaderAsString(ModPlatform::Rift);
     }
 
+    if (m_ui->risugami->isChecked())
+        loaders << getModLoaderAsString(ModPlatform::Risugami);
     m_instance->settings()->set("ModDownloadLoaders", Json::fromStringList(loaders));
 }
 

@@ -18,6 +18,11 @@
 
 #include "HintOverrideProxyStyle.h"
 
+#include <QPainter>
+#include <QScopedValueRollback>
+#include <QStyleOptionToolButton>
+#include <QToolBar>
+
 HintOverrideProxyStyle::HintOverrideProxyStyle(QStyle* style) : QProxyStyle(style)
 {
     setObjectName(baseStyle()->objectName());
@@ -43,4 +48,22 @@ int HintOverrideProxyStyle::styleHint(QStyle::StyleHint hint,
         return 0;
 
     return QProxyStyle::styleHint(hint, option, widget, returnData);
+}
+
+
+void HintOverrideProxyStyle::drawControl(ControlElement element, const QStyleOption* option, QPainter* painter,
+                                        const QWidget* widget) const
+{
+    const auto* button = qstyleoption_cast<const QStyleOptionToolButton*>(option);
+    const bool pixelLabel = element == CE_ToolButtonLabel && button && button->toolButtonStyle == Qt::ToolButtonTextBesideIcon &&
+                            !button->icon.isNull() && widget && qobject_cast<const QToolBar*>(widget->parentWidget()) &&
+                            button->font.family().startsWith("Minecraft", Qt::CaseInsensitive);
+    const QScopedValueRollback offset(m_toolButtonTextOffset, pixelLabel ? -2 : 0);
+    QProxyStyle::drawControl(element, option, painter, widget);
+}
+
+void HintOverrideProxyStyle::drawItemText(QPainter* painter, const QRect& rect, int flags, const QPalette& palette, bool enabled,
+                                         const QString& text, QPalette::ColorRole role) const
+{
+    QProxyStyle::drawItemText(painter, rect.translated(0, m_toolButtonTextOffset), flags, palette, enabled, text, role);
 }

@@ -19,7 +19,7 @@
 #pragma once
 
 #include <QProxyStyle>
-#include <iostream>
+
 
 /// Used to override platform-specific behaviours which the launcher does work well with.
 class HintOverrideProxyStyle : public QProxyStyle {
@@ -31,4 +31,12 @@ class HintOverrideProxyStyle : public QProxyStyle {
                   const QStyleOption* option = nullptr,
                   const QWidget* widget = nullptr,
                   QStyleHintReturn* returnData = nullptr) const override;
+
+    void drawControl(ControlElement element, const QStyleOption* option, QPainter* painter,
+                     const QWidget* widget = nullptr) const override;
+    void drawItemText(QPainter* painter, const QRect& rect, int flags, const QPalette& palette, bool enabled,
+                      const QString& text, QPalette::ColorRole role = QPalette::NoRole) const override;
+
+   private:
+    mutable int m_toolButtonTextOffset = 0;
 };

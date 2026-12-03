@@ -42,6 +42,7 @@
 
 #include <QMainWindow>
 #include <QProcess>
+#include <QSet>
 #include <QTimer>
 
 #include "minecraft/auth/MinecraftAccount.h"
@@ -60,6 +61,12 @@ class InstanceView;
 class KonamiCode;
 class InstanceTask;
 
+class DownloadMenu;
+namespace ModPlatform {
+struct IndexedVersion;
+}
+class QuickPlayModel;
+class QLineEdit;
 namespace Ui {
 class MainWindow;
 }
@@ -75,10 +82,13 @@ class MainWindow : public QMainWindow {
     void changeEvent(QEvent* event) override;
 
     void checkInstancePathForProblems();
+    void restoreInstanceToolbarSide();
 
     void updatesAllowedChanged(bool allowed);
 
     void processURLs(QList<QUrl> urls);
+    DownloadMenu* downloads() const { return m_downloads; }
+
    signals:
     void isClosing();
 
@@ -232,9 +242,14 @@ class MainWindow : public QMainWindow {
     void setSelectedInstanceById(const QString& id);
     void updateStatusCenter();
     void setInstanceActionsEnabled(bool enabled);
+    void updateShortcutToolbar();
 
     void runModalTask(Task* task);
+    DownloadMenu* m_downloads = nullptr;
+    QSet<QString> m_pendingImports;
     void instanceFromInstanceTask(InstanceTask* task);
+    bool downloadImport(const QUrl& url, ModPlatform::IndexedVersion version, const QMap<QString, QString>& extraInfo);
+    void importDownloadedFile(const QString& path, ModPlatform::IndexedVersion version, const QMap<QString, QString>& extraInfo);
 
     void handleInstanceRename(const QString& before, const QString& after);
 
@@ -255,8 +270,16 @@ class MainWindow : public QMainWindow {
 
     unique_qobject_ptr<NewsChecker> m_newsChecker;
 
+    QuickPlayModel* m_quickPlay = nullptr;
     MinecraftInstance* m_selectedInstance = nullptr;
     QString m_currentInstIcon;
+    QString m_selectedShortcut;
+    QMetaObject::Connection m_shortcutRunningConnection;
+    QMenu* m_instanceLaunchMenu = nullptr;
+    QLineEdit* m_cardSearch = nullptr;
+    QToolButton* m_cardSearchButton = nullptr;
+    QLabel* m_instancePlayTime = nullptr;
+    void updateInstancePlayTime();
 
     // managed by the application object
     Task* m_versionLoadTask = nullptr;

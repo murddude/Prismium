@@ -31,9 +31,7 @@ class ActionButton : public QToolButton {
     {
         setEnabled(m_action->isEnabled());
         // better pop up mode
-        if (m_action->menu()) {
-            setPopupMode(QToolButton::MenuButtonPopup);
-        }
+        setPopupMode(m_action->menu() ? QToolButton::MenuButtonPopup : QToolButton::DelayedPopup);
         if (!m_use_default_action) {
             setMenu(m_action->menu());
             setChecked(m_action->isChecked());
@@ -194,6 +192,16 @@ void WideBar::removeAction(QAction* action)
     iter->bar_action->setVisible(false);
     removeAction(iter->bar_action);
     m_entries.erase(iter);
+}
+
+void WideBar::setActionAvailable(QAction* action, bool available)
+{
+    const auto entry = getMatching(action);
+    if (entry == m_entries.end() || entry->available == available)
+        return;
+    entry->available = available;
+    entry->bar_action->setVisible(available && entry->user_visible);
+    m_menu_state = MenuState::Dirty;
 }
 
 #include "WideBar.moc"

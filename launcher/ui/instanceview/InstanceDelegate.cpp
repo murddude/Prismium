@@ -33,6 +33,7 @@
  *      limitations under the License.
  */
 
+#include "ui/widgets/QuickPlayModel.h"
 #include "InstanceDelegate.h"
 #include <QApplication>
 #include <QDebug>
@@ -43,8 +44,12 @@
 
 #include <QIcon>
 #include <QTextEdit>
+#include "Application.h"
 #include "BaseInstance.h"
 #include "InstanceList.h"
+#include "InstanceView.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
 
 // Origin: Qt
 static void viewItemTextLayout(QTextLayout& textLayout, int lineWidth, qreal& height, qreal& widthUsed)
@@ -66,6 +71,54 @@ static void viewItemTextLayout(QTextLayout& textLayout, int lineWidth, qreal& he
     }
     textLayout.endLayout();
 }
+
+namespace {
+QStringList instanceDetails(const QModelIndex& index)
+{
+    const auto shortcutDetails = index.data(QuickPlayModel::DetailsRole);
+    if (shortcutDetails.isValid())
+        return shortcutDetails.toStringList();
+    if (!APPLICATION->settings()->get("ShowInstanceDetails").toBool())
+        return {};
+    auto* instance = static_cast<BaseInstance*>(index.data(InstanceList::InstancePointerRole).value<void*>());
+    const auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
+    if (!minecraft)
+        return {};
+    auto* profile = minecraft->getPackProfile();
+    QStringList details;
+    const auto game = profile->getComponentVersion("net.minecraft");
+    if (!game.isEmpty())
+        details.append(game);
+    if (instance->settings()->get("HorizonAutoInstall").toBool() || !instance->settings()->get("HorizonClientPath").toString().isEmpty()) {
+        details.append(QStringLiteral("Horizon (Rust)"));
+        return details;
+    }
+    const auto flags = profile->getModLoaders().value_or(ModPlatform::ModLoaderTypes{});
+    static const QList<std::pair<ModPlatform::ModLoaderType, QString>> names{
+        { ModPlatform::NeoForge, "NeoForge" }, { ModPlatform::Forge, "Forge" }, { ModPlatform::Fabric, "Fabric" },
+        { ModPlatform::Quilt, "Quilt" }, { ModPlatform::LiteLoader, "LiteLoader" }, { ModPlatform::Cauldron, "Cauldron" },
+        { ModPlatform::Babric, "Babric" }, { ModPlatform::BTA, "BTA Babric" }, { ModPlatform::LegacyFabric, "Legacy Fabric" },
+        { ModPlatform::Ornithe, "Ornithe" }, { ModPlatform::Rift, "Rift" }, { ModPlatform::Risugami, "Risugami’s ModLoader" },
+    };
+    QStringList loaders;
+    for (const auto& [flag, label] : names) {
+        if (flags.testFlag(flag))
+            loaders.append(label);
+    }
+    if (!loaders.isEmpty())
+        details.append(loaders.join(", "));
+    return details;
+}
+
+QFont detailFont(QFont font)
+{
+    if (font.pointSizeF() > 0)
+        font.setPointSizeF(qMax(6.0, font.pointSizeF() - 1));
+    else
+        font.setPixelSize(qMax(7, font.pixelSize() - 1));
+    return font;
+}
+}  // namespace
 
 ListViewDelegate::ListViewDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
 
@@ -202,6 +255,18 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
         line.draw(painter, position);
     }
 
+    const auto details = instanceDetails(index);
+    if (!details.isEmpty()) {
+        const auto font = detailFont(opt.font);
+        const QFontMetrics metrics(font);
+        painter->setFont(font);
+        QRect detailRect(textRect.left(), textRect.top() + qCeil(height), textRect.width(), metrics.height());
+        for (const auto& detail : details) {
+            painter->drawText(detailRect, Qt::AlignCenter, metrics.elidedText(detail, Qt::ElideRight, detailRect.width()));
+            detailRect.translate(0, metrics.height());
+        }
+    }
+
     // FIXME: this really has no business of being here. Make generic.
     auto instance = (BaseInstance*)index.data(InstanceList::InstancePointerRole).value<void*>();
     if (instance) {
@@ -224,7 +289,7 @@ QSize ListViewDelegate::sizeHint(const QStyleOptionViewItem& option, const QMode
     const int textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, &option, opt.widget) + 1;
     int height = 48 + textMargin * 2 + 5;  // TODO: turn constants into variables
     QSize szz = viewItemTextSize(&opt);
-    height += szz.height();
+    height += szz.height() + instanceDetails(index).size() * QFontMetrics(detailFont(opt.font)).height();
     // FIXME: maybe the icon items could scale and keep proportions?
     QSize sz(100, height);
     return sz;

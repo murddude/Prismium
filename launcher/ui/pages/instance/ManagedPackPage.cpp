@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+#include "minecraft/InstanceSnapshots.h"
 #include "ManagedPackPage.h"
 #include <QDesktopServices>
 #include <QLineEdit>
@@ -23,8 +24,9 @@
 #include "StringUtils.h"
 
 #include "ui/InstanceWindow.h"
+#include "ui/MainWindow.h"
 #include "ui/dialogs/CustomMessageBox.h"
-#include "ui/dialogs/ProgressDialog.h"
+#include "ui/widgets/DownloadMenu.h"
 
 ManagedPackPage* ManagedPackPage::createPage(BaseInstance* inst, const QString& type, QWidget* parent)
 {
@@ -502,6 +504,10 @@ void ManagedPackPage::updatePack(const QUrl& url, bool trusted, const QString& v
         return;
     }
 
+    if (DownloadMenu::isBusy(m_inst) || !InstanceSnapshots::beforeUpdate(this, m_inst, tr("Before updating the modpack")))
+        return;
+    auto* mainWindow = APPLICATION->showMainWindow();
+
     QMap<QString, QString> extraInfo;
     // NOTE: Don't use 'm_pack.id' here, since we didn't completely parse all the metadata for the pack, including this field.
     extraInfo.insert("pack_id", m_inst->getManagedPackID());
@@ -520,7 +526,5 @@ void ManagedPackPage::updatePack(const QUrl& url, bool trusted, const QString& v
     extracted->setIcon(m_inst->iconKey());
     extracted->setConfirmUpdate(false);
 
-    // Run our task then handle the result
-    auto didSucceed = runUpdateTask(extracted);
-    onUpdateTaskCompleted(didSucceed);
+    mainWindow->downloads()->startImport(extracted, m_inst, m_instanceWindow);
 }

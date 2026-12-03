@@ -38,6 +38,7 @@
 #include "WorldListPage.h"
 #include "AssertHelpers.h"
 #include "Commandline.h"
+#include "ui/widgets/QuickPlayModel.h"
 #include "minecraft/WorldList.h"
 #include "settings/SettingsObject.h"
 #include "tasks/ConcurrentTask.h"
@@ -117,6 +118,12 @@ WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget
     : QMainWindow(parent), m_inst(inst), m_ui(new Ui::WorldListPage), m_worlds(worlds), m_worldToolsMenu(new QMenu(this))
 {
     m_ui->setupUi(this);
+    connect(m_ui->actionAddShortcut, &QAction::triggered, this, [this] {
+        const auto index = getSelectedWorld();
+        auto* world = static_cast<World*>(m_worlds->data(index, WorldList::ObjectRole).value<void*>());
+        if (world && world->isOnFS())
+            QuickPlayModel::addShortcut(this, m_inst, world->name(), world->folderName(), true);
+    });
 
     m_ui->toolBar->insertSpacer(m_ui->actionRefresh);
 
@@ -434,8 +441,10 @@ void WorldListPage::worldChanged()
     const bool anyHasIcon = std::ranges::any_of(selected, [](const auto& world) { return !world.data(WorldList::IconFileRole).isNull(); });
     m_ui->actionReset_Icon->setEnabled(anyHasIcon);
 
-    auto supportsJoin = (m_inst != nullptr) && m_inst->traits().contains("feature:is_quick_play_singleplayer");
+    auto supportsJoin = m_inst && m_inst->traits().contains("feature:is_quick_play_singleplayer");
     m_ui->actionJoin->setEnabled(enable && supportsJoin);
+    const auto* world = static_cast<World*>(getSelectedWorld().data(WorldList::ObjectRole).value<void*>());
+    m_ui->actionAddShortcut->setEnabled(supportsJoin && world && world->isOnFS());
 
     if (!supportsJoin) {
         m_ui->toolBar->removeAction(m_ui->actionJoin);

@@ -195,7 +195,7 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
 
     updateDialogState();
 
-    if (APPLICATION->settings()->get("NewInstanceGeometry").isValid()) {
+    if (APPLICATION->settings()->get("NewInstanceGeometry").isValid())
         restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("NewInstanceGeometry").toString().toUtf8()));
     } else {
         auto* screen = parent->screen();
@@ -368,6 +368,8 @@ void NewInstanceDialog::setSuggestedIcon(const QString& key)
 InstanceTask* NewInstanceDialog::extractTask()
 {
     InstanceTask* extracted = m_creationTask.release();
+    if (!extracted)
+        return nullptr;
 
     extracted->setName(ui->instNameTextBox->text().trimmed());
     extracted->setOriginalName(m_suggestedName.trimmed(), m_importVersion);

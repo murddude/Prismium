@@ -64,6 +64,7 @@ JavaPage::JavaPage(QWidget* parent) : QWidget(parent), ui(new Ui::JavaPage)
 
     if (BuildConfig.JAVA_DOWNLOADER_ENABLED) {
         ui->managedJavaList->initialize(new JavaInstallList(this, true));
+        connect(APPLICATION, &Application::javaInstalled, this, [this] { ui->managedJavaList->loadList(); });
         ui->managedJavaList->setResizeOn(2);
         ui->managedJavaList->selectCurrent();
         ui->managedJavaList->setEmptyString(tr("No managed Java versions are installed"));
@@ -93,7 +94,6 @@ void JavaPage::on_downloadJavaButton_clicked()
 {
     auto jdialog = new Java::InstallDialog({}, nullptr, this);
     jdialog->exec();
-    ui->managedJavaList->loadList();
 }
 
 void JavaPage::on_removeJavaButton_clicked()

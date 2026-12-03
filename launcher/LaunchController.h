@@ -41,6 +41,7 @@
 #include "minecraft/launch/MinecraftTarget.h"
 
 class InstanceWindow;
+class QProcess;
 
 enum class LaunchDecision { Undecided, Continue, Abort };
 
@@ -75,6 +76,8 @@ class LaunchController : public Task {
    private:
     void login();
     void launchInstance();
+    void launchHorizon();
+    void failHorizon(const QString& reason);
     void decideAccount();
     LaunchDecision decideLaunchMode();
     bool askPlayDemo() const;
@@ -99,5 +102,11 @@ class LaunchController : public Task {
     MinecraftAccountPtr m_accountToUse = nullptr;
     AuthSessionPtr m_session = nullptr;
     LaunchTask* m_launcher = nullptr;
+    Task::Ptr m_horizonSetup;
+    QProcess* m_horizonProcess = nullptr;
+    std::unique_ptr<UseLock> m_horizonAccountLock;
+    bool m_horizon = false;
+    bool m_horizonAborted = false;
+    bool m_horizonPlaying = false;
     MinecraftTarget::Ptr m_targetToJoin = nullptr;
 };

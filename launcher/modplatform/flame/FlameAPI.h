@@ -41,7 +41,69 @@ class FlameAPI final : public ResourceAPI {
 
     QList<ResourceAPI::SortingMethod> getSortingMethods() const override;
 
-    static ModPlatform::ResourceType getResourceType(int classId);
+    static inline bool validateModLoaders(ModPlatform::ModLoaderTypes loaders)
+    {
+        return loaders & (ModPlatform::NeoForge | ModPlatform::Forge | ModPlatform::Fabric | ModPlatform::Quilt);
+    }
+
+   private:
+    static int getClassId(ModPlatform::ResourceType type)
+    {
+        switch (type) {
+            default:
+            case ModPlatform::ResourceType::Mod:
+                return 6;
+            case ModPlatform::ResourceType::ResourcePack:
+                return 12;
+            case ModPlatform::ResourceType::ShaderPack:
+                return 6552;
+            case ModPlatform::ResourceType::Modpack:
+                return 4471;
+            case ModPlatform::ResourceType::DataPack:
+                return 6945;
+        }
+    }
+
+    static int getMappedModLoader(ModPlatform::ModLoaderType loaders)
+    {
+        // https://docs.curseforge.com/?http#tocS_ModLoaderType
+        switch (loaders) {
+            case ModPlatform::Forge:
+                return 1;
+            case ModPlatform::Cauldron:
+                return 2;
+            case ModPlatform::LiteLoader:
+                return 3;
+            case ModPlatform::Fabric:
+                return 4;
+            case ModPlatform::Quilt:
+                return 5;
+            case ModPlatform::NeoForge:
+                return 6;
+            case ModPlatform::DataPack:
+            case ModPlatform::Babric:
+            case ModPlatform::BTA:
+            case ModPlatform::LegacyFabric:
+            case ModPlatform::Ornithe:
+            case ModPlatform::Rift:
+            case ModPlatform::Risugami:
+                break;  // not supported
+        }
+        return 0;
+    }
+
+    static const QStringList getModLoaderStrings(const ModPlatform::ModLoaderTypes types)
+    {
+        QStringList l;
+        for (auto loader : { ModPlatform::NeoForge, ModPlatform::Forge, ModPlatform::Fabric, ModPlatform::Quilt }) {
+            if (types & loader) {
+                l << QString::number(getMappedModLoader(loader));
+            }
+        }
+        return l;
+    }
+
+    static const QString getModLoaderFilters(ModPlatform::ModLoaderTypes types) { return "[" + getModLoaderStrings(types).join(',') + "]"; }
 
    public:
     std::optional<QString> getVersionsURL(const VersionSearchArgs& args) const override;

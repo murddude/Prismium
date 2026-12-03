@@ -37,6 +37,7 @@
 #include <QDir>
 #include <QStyleFactory>
 #include "Application.h"
+#include "ui/widgets/LauncherFonts.h"
 #include "HintOverrideProxyStyle.h"
 #include "rainbow.h"
 
@@ -45,7 +46,7 @@ void ITheme::apply(bool)
     APPLICATION->setStyleSheet(QString());
     QApplication::setStyle(new HintOverrideProxyStyle(QStyleFactory::create(qtTheme())));
     QApplication::setPalette(colorScheme());
-    APPLICATION->setStyleSheet(appStyleSheet());
+    LauncherFonts::applyStyleSheet(appStyleSheet());
     QDir::setSearchPaths("theme", searchPaths());
 }
 

@@ -157,6 +157,7 @@ ModFilterWidget::ModFilterWidget(MinecraftInstance* instance, bool extended)
     connect(m_ui->legacyFabric, &QCheckBox::checkStateChanged, this, &ModFilterWidget::onLoadersFilterChanged);
     connect(m_ui->ornithe, &QCheckBox::checkStateChanged, this, &ModFilterWidget::onLoadersFilterChanged);
     connect(m_ui->rift, &QCheckBox::checkStateChanged, this, &ModFilterWidget::onLoadersFilterChanged);
+    connect(m_ui->risugami, &QCheckBox::checkStateChanged, this, &ModFilterWidget::onLoadersFilterChanged);
 
     connect(m_ui->showMoreButton, &QPushButton::clicked, this, &ModFilterWidget::onShowMoreClicked);
 
@@ -325,6 +326,8 @@ void ModFilterWidget::onLoadersFilterChanged()
     if (m_ui->rift->isChecked()) {
         loaders |= ModPlatform::Rift;
     }
+    if (m_ui->risugami->isChecked())
+        loaders |= ModPlatform::Risugami;
     m_filterChanged = loaders != m_filter->loaders;
     m_filter->loaders = loaders;
     if (m_filterChanged) {

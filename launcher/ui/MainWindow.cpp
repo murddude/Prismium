@@ -50,6 +50,7 @@
 #include <QUrl>
 #include <QUrlQuery>
 #include <QVariant>
+#include <QVBoxLayout>
 
 #include <QAction>
 #include <QActionGroup>
@@ -60,6 +61,8 @@
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QKeyEvent>
+#include <QLineEdit>
+#include <QSortFilterProxyModel>
 #include <QLabel>
 #include <QMainWindow>
 #include <QMenu>
@@ -69,6 +72,7 @@
 #include <QShortcut>
 #include <QStatusBar>
 #include <QTextEdit>
+#include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
 #include <QWidget>
@@ -85,6 +89,7 @@
 #include <java/JavaUtils.h>
 #include <launch/LaunchTask.h>
 #include <minecraft/MinecraftInstance.h>
+#include <minecraft/InstanceSnapshots.h>
 #include <minecraft/auth/AccountList.h>
 #include <net/ApiRequest.h>
 #include <net/NetJob.h>
@@ -111,6 +116,10 @@
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
 #include "ui/widgets/EditableLabel.h"
+#include "ui/widgets/DownloadMenu.h"
+#include "ui/widgets/QuickPlayModel.h"
+#include "ui/widgets/LauncherFonts.h"
+#include <QConcatenateTablesProxyModel>
 
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
@@ -144,11 +153,79 @@ QString profileInUseFilter(const QString& profile, bool used)
         return profile;
     }
 }
+class CardSearchModel : public QSortFilterProxyModel {
+   public:
+    using QSortFilterProxyModel::QSortFilterProxyModel;
+
+   protected:
+    bool filterAcceptsRow(int row, const QModelIndex& parent) const override
+    {
+        const auto query = filterRegularExpression();
+        if (query.pattern().isEmpty())
+            return true;
+        const auto card = sourceModel()->index(row, 0, parent);
+        QStringList fields{card.data(Qt::DisplayRole).toString()};
+        fields.append(card.data(QuickPlayModel::SearchRole).toStringList());
+        auto* instance = static_cast<BaseInstance*>(card.data(InstanceList::InstancePointerRole).value<void*>());
+        if (const auto* minecraft = dynamic_cast<MinecraftInstance*>(instance)) {
+            auto* profile = minecraft->getPackProfile();
+            for (int row = 0; row < profile->rowCount(); ++row) {
+                const auto component = profile->getComponent(static_cast<size_t>(row));
+                if (!component || !component->isEnabled())
+                    continue;
+                const auto uid = component->getID();
+                if (uid == "net.minecraft" || component->isKnownModloader() || uid == "custom.jarmod.bta" ||
+                    uid == "org.dimdev.rift" || uid == "net.ornithemc.ornithe") {
+                    fields.append(component->getName());
+                    fields.append(component->getVersion());
+                }
+            }
+        }
+        return fields.join(' ').contains(query);
+    }
+};
 }  // namespace
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    connect(ui->actionViewFontsFolder, &QAction::triggered, this, [] {
+        DesktopServices::openPath(LauncherFonts::folder().absolutePath());
+    });
+    m_downloads = new DownloadMenu(this);
+    ui->mainToolBar->insertWidget(ui->actionCAT, m_downloads);
+    m_cardSearchButton = new QToolButton(this);
+    m_cardSearchButton->setObjectName("cardSearchButton");
+    m_cardSearchButton->setIcon(QIcon::fromTheme("launcher-search", QIcon::fromTheme("edit-find")));
+    m_cardSearchButton->setCheckable(true);
+    m_cardSearchButton->setAutoRaise(true);
+    m_cardSearchButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    ui->mainToolBar->insertWidget(ui->actionCAT, m_cardSearchButton);
+    ui->mainToolBar->insertSeparator(ui->actionCAT);
+    m_cardSearch = new QLineEdit(this);
+    m_cardSearch->setObjectName("cardSearch");
+    m_cardSearch->setMaximumWidth(360);
+    m_cardSearch->setClearButtonEnabled(true);
+    m_cardSearch->hide();
+    connect(m_cardSearchButton, &QToolButton::toggled, this, [this](bool open) {
+        m_cardSearch->setVisible(open);
+        if (open) {
+            m_cardSearch->setFocus();
+        } else {
+            m_cardSearch->clear();
+            view->setFocus();
+        }
+    });
+    auto* findCards = new QShortcut(QKeySequence::Find, this);
+    connect(findCards, &QShortcut::activated, this, [this] {
+        m_cardSearchButton->setChecked(true);
+        m_cardSearch->setFocus();
+        m_cardSearch->selectAll();
+    });
+    auto* closeSearch = new QShortcut(QKeySequence(Qt::Key_Escape), m_cardSearch);
+    closeSearch->setContext(Qt::WidgetShortcut);
+    connect(closeSearch, &QShortcut::activated, this, [this] { m_cardSearchButton->setChecked(false); });
+    connect(m_downloads, &DownloadMenu::activityChanged, this, [this] { updatesAllowedChanged(APPLICATION->updatesAreAllowed()); });
 
     setWindowIcon(APPLICATION->logo());
     setWindowTitle(APPLICATION->applicationDisplayName());
@@ -178,12 +255,26 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         m_changeIconButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         connect(m_changeIconButton, &QToolButton::clicked, this, &MainWindow::on_actionChangeInstIcon_triggered);
         infoLayout->addWidget(m_changeIconButton);
+        m_instancePlayTime = new QLabel(this);
+        m_instancePlayTime->setObjectName("instancePlayTime");
+        m_instancePlayTime->setAlignment(Qt::AlignCenter);
+        m_instancePlayTime->setWordWrap(true);
+        infoLayout->addWidget(m_instancePlayTime);
+        m_instancePlayTime->hide();
+        connect(APPLICATION->settings()->getSetting("ShowInstanceToolbarPlayTime").get(), &Setting::SettingChanged,
+                this, &MainWindow::updateInstancePlayTime);
+        auto* playTimeRefresh = new QTimer(this);
+        connect(playTimeRefresh, &QTimer::timeout, this, &MainWindow::updateInstancePlayTime);
+        playTimeRefresh->start(30'000);
 
         m_nameLabel = new EditableLabel(infoWidget);
         m_nameLabel->setObjectName(QStringLiteral("nameLabel"));
         m_nameLabel->setText(tr("No Instance Selected"));
         connect(m_nameLabel, &EditableLabel::textChanged, this, [this](const QString& newName) {
             if (m_selectedInstance == nullptr) {
+                if (!m_selectedShortcut.isEmpty() && !newName.trimmed().isEmpty())
+                    m_quickPlay->setShortcutName(m_selectedShortcut, newName.trimmed());
+                updateShortcutToolbar();
                 return;
             }
             auto* instances = APPLICATION->instances();
@@ -278,9 +369,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         ui->actionCloseWindow->setShortcut(QKeySequence::Close);
         connect(ui->actionCloseWindow, &QAction::triggered, APPLICATION, &Application::closeCurrentWindow);
 
-        // FIXME: This is kinda weird. and bad. We need some kind of managed shutdown.
         auto q = new QShortcut(QKeySequence::Quit, this);
-        connect(q, &QShortcut::activated, APPLICATION, &Application::quit);
+        connect(q, &QShortcut::activated, this, &MainWindow::close);
     }
 
     // Konami Code
@@ -325,13 +415,53 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         proxymodel = new InstanceProxyModel(this);
         proxymodel->setSourceModel(APPLICATION->instances());
         proxymodel->sort(0);
-        connect(proxymodel, &InstanceProxyModel::dataChanged, this, &MainWindow::instanceDataChanged);
-
-        view->setModel(proxymodel);
+        m_quickPlay = new QuickPlayModel(this);
+        auto* cards = new QConcatenateTablesProxyModel(this);
+        cards->addSourceModel(proxymodel);
+        cards->addSourceModel(m_quickPlay);
+        auto* searchModel = new CardSearchModel(this);
+        searchModel->setSourceModel(cards);
+        searchModel->setFilterCaseSensitivity(Qt::CaseInsensitive);
+        connect(m_cardSearch, &QLineEdit::textChanged, view, [this, searchModel](const QString& query) {
+            searchModel->setFilterFixedString(query.trimmed());
+            view->doItemsLayout();
+            view->viewport()->update();
+        });
+        connect(searchModel, &QAbstractItemModel::dataChanged, this, &MainWindow::instanceDataChanged);
+        connect(cards, &QAbstractItemModel::modelReset, this, &MainWindow::refreshCurrentInstance, Qt::QueuedConnection);
+        view->setModel(searchModel);
+        auto layoutMode = APPLICATION->settings()->getSetting("InstanceViewMode");
+        view->setFloating(layoutMode->get().toString() == "Floating");
+        connect(layoutMode.get(), &Setting::SettingChanged, view,
+                [this](const Setting&, const QVariant& value) { view->setFloating(value.toString() == "Floating"); });
         view->setSourceOfGroupCollapseStatus(
             [](const QString& groupName) -> bool { return APPLICATION->instances()->isGroupCollapsed(groupName); });
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
-        ui->horizontalLayout->addWidget(view);
+        const auto details = APPLICATION->settings()->getSetting("ShowInstanceDetails");
+        const auto refreshDetails = [this] {
+            if (m_cardSearchButton->isChecked() || APPLICATION->settings()->get("ShowInstanceDetails").toBool()) {
+                auto* instances = APPLICATION->instances();
+                for (int row = 0; row < instances->count(); ++row) {
+                    if (auto* instance = dynamic_cast<MinecraftInstance*>(instances->at(row))) {
+                        auto* profile = instance->getPackProfile();
+                        if (profile->getComponentVersion("net.minecraft").isEmpty() && !profile->getCurrentTask())
+                            profile->reload(Net::Mode::Offline);
+                    }
+                }
+            }
+            view->doItemsLayout();
+            view->viewport()->update();
+        };
+        connect(details.get(), &Setting::SettingChanged, view, refreshDetails);
+        connect(m_cardSearchButton, &QToolButton::toggled, view, refreshDetails);
+        connect(proxymodel, &QAbstractItemModel::rowsInserted, view, refreshDetails, Qt::QueuedConnection);
+        connect(proxymodel, &QAbstractItemModel::modelReset, view, refreshDetails, Qt::QueuedConnection);
+        refreshDetails();
+        auto* content = new QVBoxLayout();
+        content->setContentsMargins(0, 0, 0, 0);
+        content->addWidget(m_cardSearch, 0, Qt::AlignLeft);
+        content->addWidget(view, 1);
+        ui->horizontalLayout->addLayout(content);
     }
     // The cat background
     {
@@ -444,14 +574,24 @@ void MainWindow::keyReleaseEvent(QKeyEvent* event)
 
 void MainWindow::retranslateUi()
 {
+    if (m_quickPlay)
+        m_quickPlay->refreshPresentation();
     if (m_selectedInstance) {
         m_statusLeft->setText(m_selectedInstance->getStatusbarDescription());
+    } else if (!m_selectedShortcut.isEmpty()) {
+        m_statusLeft->setText(view->currentIndex().data(Qt::ToolTipRole).toString().simplified());
     } else {
         m_statusLeft->setText(tr("No instance selected"));
         m_nameLabel->setText(tr("No Instance Selected"));
     }
 
     ui->retranslateUi(this);
+    m_downloads->retranslate();
+    m_cardSearch->setPlaceholderText(tr("Search instances and shortcuts"));
+    m_cardSearchButton->setText(tr("Search"));
+    m_cardSearchButton->setToolTip(m_cardSearch->placeholderText());
+    m_cardSearchButton->setAccessibleName(m_cardSearch->placeholderText());
+    updateInstancePlayTime();
 
     MinecraftAccountPtr defaultAccount = APPLICATION->accounts()->defaultAccount();
     if (defaultAccount) {
@@ -459,7 +599,7 @@ void MainWindow::retranslateUi()
         ui->actionAccountsButton->setText(profileLabel);
     }
 
-    m_changeIconButton->setToolTip(ui->actionChangeInstIcon->toolTip());
+    updateShortcutToolbar();
 
     // replace the %1 with the launcher display name in some actions
     if (helpMenuButton->toolTip().contains("%1"))
@@ -480,11 +620,38 @@ QMenu* MainWindow::createPopupMenu()
     QMenu* filteredMenu = QMainWindow::createPopupMenu();
     filteredMenu->removeAction(ui->mainToolBar->toggleViewAction());
 
+    const bool right = toolBarArea(ui->instanceToolBar) == Qt::RightToolBarArea;
+    auto* sideMenu = new QMenu(tr("Position: %1").arg(right ? tr("Right") : tr("Left")), filteredMenu);
+    const auto actions = filteredMenu->actions();
+    const int index = actions.indexOf(ui->instanceToolBar->toggleViewAction());
+    filteredMenu->insertMenu(index < 0 ? nullptr : actions.value(index + 1), sideMenu);
+    auto* choices = new QActionGroup(sideMenu);
+    for (auto area : { Qt::LeftToolBarArea, Qt::RightToolBarArea }) {
+        auto* action = sideMenu->addAction(area == Qt::LeftToolBarArea ? tr("Left") : tr("Right"));
+        choices->addAction(action);
+        action->setCheckable(true);
+        action->setChecked(toolBarArea(ui->instanceToolBar) == area);
+        connect(action, &QAction::triggered, this, [this, area] {
+            const bool wasHidden = ui->instanceToolBar->isHidden();
+            addToolBar(area, ui->instanceToolBar);
+            ui->instanceToolBar->setHidden(wasHidden);
+            APPLICATION->settings()->set("InstanceToolbarSide", area == Qt::LeftToolBarArea ? "Left" : "Right");
+        });
+    }
+
     filteredMenu->addAction(ui->actionToggleStatusBar);
     filteredMenu->addAction(ui->actionLockToolbars);
 
     return filteredMenu;
 }
+void MainWindow::restoreInstanceToolbarSide()
+{
+    const bool hidden = ui->instanceToolBar->isHidden();
+    const bool right = APPLICATION->settings()->get("InstanceToolbarSide").toString() == "Right";
+    addToolBar(right ? Qt::RightToolBarArea : Qt::LeftToolBarArea, ui->instanceToolBar);
+    ui->instanceToolBar->setHidden(hidden);
+}
+
 void MainWindow::setStatusBarVisibility(bool state)
 {
     statusBar()->setVisible(state);
@@ -530,7 +697,12 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
     auto* actionSep = new QAction("", menu);
     actionSep->setSeparator(true);
 
-    bool onInstance = view->indexAt(pos).isValid();
+    const auto index = view->indexAt(pos);
+    const auto id = index.data(InstanceList::InstanceIDRole).toString();
+    const bool isShortcut = m_quickPlay->rowForId(id) >= 0;
+    if (index.isValid() && view->currentIndex() != index)
+        view->selectionModel()->setCurrentIndex(index, QItemSelectionModel::ClearAndSelect);
+    const bool onInstance = index.isValid() && (m_selectedInstance || isShortcut);
     if (onInstance) {
         // reuse the file menu actions
         actions = ui->fileMenu->actions();
@@ -540,12 +712,29 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
         actions.removeLast();
         actions.removeLast();
 
+        if (isShortcut) {
+            actions.removeAll(ui->actionExportInstance);
+            actions.removeAll(ui->actionCreateInstanceShortcut);
+        }
+        if (!isShortcut) {
+            auto* snapshots = new QMenu(tr("Snapshots"), &myMenu);
+            snapshots->setIcon(QIcon::fromTheme("copy"));
+            snapshots->addAction(tr("Create snapshot…"), this, [this, id] {
+                if (auto* instance = APPLICATION->instances()->getInstanceById(id))
+                    InstanceSnapshots::create(this, instance);
+            });
+            snapshots->addAction(tr("Restore snapshot…"), this, [this, id] {
+                if (auto* instance = APPLICATION->instances()->getInstanceById(id))
+                    InstanceSnapshots::restore(this, instance);
+            });
+            actions.append(snapshots->menuAction());
+        }
         actions.prepend(ui->actionChangeInstIcon);
         actions.prepend(ui->actionRenameInstance);
 
         // add header
         actions.prepend(actionSep);
-        auto* actionVoid = new QAction(m_selectedInstance->name(), menu);
+        QAction* actionVoid = new QAction(index.data(Qt::DisplayRole).toString(), menu);
         actionVoid->setEnabled(false);
         actions.prepend(actionVoid);
     } else {
@@ -599,14 +788,12 @@ void MainWindow::updateMainToolBar()
 
 void MainWindow::updateLaunchButton()
 {
-    QMenu* launchMenu = ui->actionLaunchInstance->menu();
-    if (launchMenu)
-        launchMenu->clear();
-    else
-        launchMenu = new QMenu(this);
+    if (!m_instanceLaunchMenu)
+        m_instanceLaunchMenu = new QMenu(this);
+    m_instanceLaunchMenu->clear();
     if (m_selectedInstance)
-        m_selectedInstance->populateLaunchMenu(launchMenu);
-    ui->actionLaunchInstance->setMenu(launchMenu);
+        m_selectedInstance->populateLaunchMenu(m_instanceLaunchMenu);
+    ui->actionLaunchInstance->setMenu(m_selectedShortcut.isEmpty() ? m_instanceLaunchMenu : nullptr);
 }
 
 void MainWindow::updateThemeMenu()
@@ -869,14 +1056,22 @@ void MainWindow::runModalTask(Task* task)
 
 void MainWindow::instanceFromInstanceTask(InstanceTask* rawTask)
 {
-    unique_qobject_ptr<Task> task(APPLICATION->instances()->wrapInstanceTask(rawTask));
-    runModalTask(task.get());
+    m_downloads->startImport(rawTask);
 }
 
 void MainWindow::on_actionCopyInstance_triggered()
 {
+    if (const auto id = m_selectedShortcut; !id.isEmpty()) {
+        m_quickPlay->copyShortcut(this, id);
+        return;
+    }
     if (!m_selectedInstance)
         return;
+
+    if (DownloadMenu::isBusy(m_selectedInstance)) {
+        statusBar()->showMessage(tr("This instance has an active download."), 5000);
+        return;
+    }
 
     CopyInstanceDialog copyInstDlg(m_selectedInstance, this);
     if (!copyInstDlg.exec())
@@ -943,7 +1138,6 @@ void MainWindow::processURLs(QList<QUrl> urls)
 
         ModPlatform::IndexedVersion version;
         QMap<QString, QString> extra_info;
-        QUrl local_url;
         if (!url.isLocalFile()) {  // download the remote resource and identify
             if (url.scheme().compare("modrinth", Qt::CaseInsensitive) == 0) {
                 const auto packId = ModrinthAPI::getModpackIdFromUrl(url);
@@ -1106,90 +1300,100 @@ void MainWindow::processURLs(QList<QUrl> urls)
                 continue;  // no valid url to download this resource
             }
 
-            const QString path = dl_url.host() + '/' + dl_url.path();
-            auto entry = APPLICATION->metacache()->resolveEntry("general", path);
-            entry->setStale(true);
-            auto dl_job = unique_qobject_ptr<NetJob>(new NetJob(tr("Modpack download"), APPLICATION->network()));
-            dl_job->addNetAction(Net::ApiRequest::makeCached(dl_url, entry));
-            auto archivePath = entry->getFullPath();
-
-            bool dl_success = false;
-            connect(dl_job.get(), &Task::failed, this,
-                    [this](QString reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
-            connect(dl_job.get(), &Task::succeeded, this, [&dl_success] { dl_success = true; });
-
-            {  // drop stack
-                ProgressDialog dlUrlDialod(this);
-                dlUrlDialod.showSkipButton();
-                dlUrlDialod.execWithTask(dl_job.get());
-            }
-
-            if (!dl_success) {
-                continue;  // no local file to identify
-            }
-            local_url = QUrl::fromLocalFile(archivePath);
-
+            downloadImport(dl_url, version, extra_info);
         } else {
-            local_url = url;
+            importDownloadedFile(url.toLocalFile(), version, extra_info);
         }
+    }
+}
 
-        auto localFileName = QDir::toNativeSeparators(local_url.toLocalFile());
-        QFileInfo localFileInfo(localFileName);
+bool MainWindow::downloadImport(const QUrl& url, ModPlatform::IndexedVersion version, const QMap<QString, QString>& extraInfo)
+{
+    const QString path = url.host() + '/' + url.path();
+    if (m_pendingImports.contains(path))
+        return false;
 
-        if (localFileName.isEmpty() || !localFileInfo.exists()) {
-            qDebug() << "Ignoring invalid path" << localFileName;
-            continue;
-        }
+    m_pendingImports.insert(path);
+    auto entry = APPLICATION->metacache()->resolveEntry("general", path);
+    entry->setStale(true);
+    auto* job = new NetJob(tr("Modpack download"), APPLICATION->network());
+    job->setAskRetry(false);
+    job->addNetAction(Net::ApiRequest::makeCached(url, entry));
+    connect(job, &Task::succeeded, this, [this, archivePath = entry->getFullPath(), version, extraInfo] {
+        QMetaObject::invokeMethod(
+            this, [this, archivePath, version, extraInfo] { importDownloadedFile(archivePath, version, extraInfo); }, Qt::QueuedConnection);
+    });
+    connect(job, &Task::finished, this, [this, path] { m_pendingImports.remove(path); });
+    const auto name = url.fileName();
+    m_downloads->start(job, name.isEmpty() ? tr("Modpack download") : name, nullptr, nullptr,
+                       [this, url, version, extraInfo] { return downloadImport(url, version, extraInfo); });
+    return true;
+}
 
-        auto type = ResourceUtils::identify(localFileInfo);
+void MainWindow::importDownloadedFile(const QString& path, ModPlatform::IndexedVersion version, const QMap<QString, QString>& extraInfo)
+{
+    auto localFileName = QDir::toNativeSeparators(path);
+    QFileInfo localFileInfo(localFileName);
 
-        if (ModPlatform::ResourceTypeUtils::g_VALID_RESOURCES.count(type) == 0) {  // probably instance/modpack
-            addInstance(localFileName, extra_info);
-            continue;
-        }
+    if (localFileName.isEmpty() || !localFileInfo.exists()) {
+        qDebug() << "Ignoring invalid path" << localFileName;
+        return;
+    }
 
-        if (APPLICATION->instances()->count() <= 0) {
-            CustomMessageBox::selectable(this, tr("No instance!"),
-                                         tr("No instance available to add the resource to.\nPlease create a new instance before "
-                                            "attempting to install this resource again."),
-                                         QMessageBox::Critical)
-                ->show();
-            continue;
-        }
-        ImportResourceDialog dlg(localFileName, type, this);
+    auto type = ResourceUtils::identify(localFileInfo);
 
-        if (dlg.exec() != QDialog::Accepted)
-            continue;
+    if (ModPlatform::ResourceTypeUtils::g_VALID_RESOURCES.count(type) == 0) {  // probably instance/modpack
+        addInstance(localFileName, extraInfo);
+        return;
+    }
 
-        qDebug() << "Adding resource" << localFileName << "to" << dlg.selectedInstanceKey;
+    if (APPLICATION->instances()->count() <= 0) {
+        CustomMessageBox::selectable(this, tr("No instance!"),
+                                     tr("No instance available to add the resource to.\nPlease create a new instance before "
+                                        "attempting to install this resource again."),
+                                     QMessageBox::Critical)
+            ->show();
+        return;
+    }
+    ImportResourceDialog dlg(localFileName, type, this);
 
-        auto inst = APPLICATION->instances()->getInstanceById(dlg.selectedInstanceKey);
-        auto minecraftInst = inst;
+    if (dlg.exec() != QDialog::Accepted)
+        return;
 
-        switch (type) {
-            case ModPlatform::ResourceType::ResourcePack:
-                minecraftInst->resourcePackList()->installResourceWithFlameMetadata(localFileName, version);
-                break;
-            case ModPlatform::ResourceType::TexturePack:
-                minecraftInst->texturePackList()->installResourceWithFlameMetadata(localFileName, version);
-                break;
-            case ModPlatform::ResourceType::DataPack:
-                qWarning() << "Importing of Data Packs not supported at this time. Ignoring" << localFileName;
-                break;
-            case ModPlatform::ResourceType::Mod:
-                minecraftInst->loaderModList()->installResourceWithFlameMetadata(localFileName, version);
-                break;
-            case ModPlatform::ResourceType::ShaderPack:
-                minecraftInst->shaderPackList()->installResourceWithFlameMetadata(localFileName, version);
-                break;
-            case ModPlatform::ResourceType::World:
-                minecraftInst->worldList()->installWorld(localFileInfo);
-                break;
-            case ModPlatform::ResourceType::Unknown:
-            default:
-                qDebug() << "Can't Identify" << localFileName << "Ignoring it.";
-                break;
-        }
+    qDebug() << "Adding resource" << localFileName << "to" << dlg.selectedInstanceKey;
+
+    auto inst = APPLICATION->instances()->getInstanceById(dlg.selectedInstanceKey);
+    auto minecraftInst = dynamic_cast<MinecraftInstance*>(inst);
+    if (!minecraftInst)
+        return;
+    if (DownloadMenu::isBusy(minecraftInst)) {
+        statusBar()->showMessage(tr("This instance has an active download."), 5000);
+        return;
+    }
+
+    switch (type) {
+        case ModPlatform::ResourceType::ResourcePack:
+            minecraftInst->resourcePackList()->installResourceWithFlameMetadata(localFileName, version);
+            break;
+        case ModPlatform::ResourceType::TexturePack:
+            minecraftInst->texturePackList()->installResourceWithFlameMetadata(localFileName, version);
+            break;
+        case ModPlatform::ResourceType::DataPack:
+            qWarning() << "Importing of Data Packs not supported at this time. Ignoring" << localFileName;
+            break;
+        case ModPlatform::ResourceType::Mod:
+            minecraftInst->loaderModList()->installResourceWithFlameMetadata(localFileName, version);
+            break;
+        case ModPlatform::ResourceType::ShaderPack:
+            minecraftInst->shaderPackList()->installResourceWithFlameMetadata(localFileName, version);
+            break;
+        case ModPlatform::ResourceType::World:
+            minecraftInst->worldList()->installWorld(localFileInfo);
+            break;
+        case ModPlatform::ResourceType::Unknown:
+        default:
+            qDebug() << "Can't Identify" << localFileName << "Ignoring it.";
+            break;
     }
 }
 
@@ -1210,6 +1414,10 @@ void MainWindow::on_actionMATRIX_triggered()
 
 void MainWindow::on_actionChangeInstIcon_triggered()
 {
+    if (const auto id = m_selectedShortcut; !id.isEmpty()) {
+        m_quickPlay->changeShortcutIcon(this, id);
+        return;
+    }
     if (!m_selectedInstance)
         return;
 
@@ -1244,7 +1452,9 @@ void MainWindow::setSelectedInstanceById(const QString& id)
         return;
     const QModelIndex index = APPLICATION->instances()->getInstanceIndexById(id);
     if (index.isValid()) {
-        QModelIndex selectionIndex = proxymodel->mapFromSource(index);
+        const auto* search = static_cast<QSortFilterProxyModel*>(view->model());
+        const auto* cards = static_cast<QConcatenateTablesProxyModel*>(search->sourceModel());
+        const auto selectionIndex = search->mapFromSource(cards->mapFromSource(proxymodel->mapFromSource(index)));
         view->selectionModel()->setCurrentIndex(selectionIndex, QItemSelectionModel::ClearAndSelect);
         updateStatusCenter();
     }
@@ -1252,13 +1462,14 @@ void MainWindow::setSelectedInstanceById(const QString& id)
 
 void MainWindow::on_actionChangeInstGroup_triggered()
 {
-    if (!m_selectedInstance)
+    const auto shortcut = m_selectedShortcut;
+    if (!m_selectedInstance && shortcut.isEmpty())
         return;
 
-    InstanceId instId = m_selectedInstance->id();
-    QString src(APPLICATION->instances()->getInstanceGroup(instId));
+    const auto src = view->currentIndex().data(InstanceList::GroupRole).toString();
+    const auto instId = m_selectedInstance ? m_selectedInstance->id() : InstanceId();
 
-    QStringList groups = APPLICATION->instances()->getGroups();
+    QStringList groups = QuickPlayModel::groups();
     groups.prepend("");
     int index = groups.indexOf(src);
     bool ok = false;
@@ -1266,7 +1477,10 @@ void MainWindow::on_actionChangeInstGroup_triggered()
     dst = dst.simplified();
 
     if (ok) {
-        APPLICATION->instances()->setInstanceGroup(instId, dst);
+        if (shortcut.isEmpty())
+            APPLICATION->instances()->setInstanceGroup(instId, dst);
+        else
+            QuickPlayModel::moveToGroup(shortcut, dst);
     }
 }
 
@@ -1276,8 +1490,10 @@ void MainWindow::deleteGroup(QString group)
 
     const int reply = QMessageBox::question(this, tr("Delete group"), tr("Are you sure you want to delete the group '%1'?").arg(group),
                                             QMessageBox::Yes | QMessageBox::No);
-    if (reply == QMessageBox::Yes)
+    if (reply == QMessageBox::Yes) {
         APPLICATION->instances()->deleteGroup(group);
+        QuickPlayModel::renameGroup(group, {});
+    }
 }
 
 void MainWindow::setGroupIcon(QString group)
@@ -1316,7 +1532,7 @@ void MainWindow::renameGroup(QString group)
         return;
 
     const bool empty = name.isEmpty();
-    const bool duplicate = APPLICATION->instances()->getGroups().contains(name, Qt::CaseInsensitive) && group.toLower() != name.toLower();
+    const bool duplicate = QuickPlayModel::groups().contains(name, Qt::CaseInsensitive) && group.toLower() != name.toLower();
 
     if (empty || duplicate) {
         QMessageBox::warning(this, tr("Cannot rename group"), empty ? tr("Cannot set empty name.") : tr("Group already exists. :/"));
@@ -1324,6 +1540,7 @@ void MainWindow::renameGroup(QString group)
     }
 
     APPLICATION->instances()->renameGroup(group, name);
+    QuickPlayModel::renameGroup(group, name);
 }
 
 void MainWindow::undoTrashInstance()
@@ -1427,6 +1644,10 @@ void MainWindow::globalSettingsClosed()
 
 void MainWindow::on_actionEditInstance_triggered()
 {
+    if (const auto id = m_selectedShortcut; !id.isEmpty()) {
+        m_quickPlay->editShortcut(this, id);
+        return;
+    }
     if (!m_selectedInstance)
         return;
 
@@ -1530,10 +1751,22 @@ void MainWindow::on_actionAbout_triggered()
 
 void MainWindow::on_actionDeleteInstance_triggered()
 {
+    if (!m_selectedShortcut.isEmpty()) {
+        const auto id = m_selectedShortcut;
+        const auto name = view->currentIndex().data(Qt::DisplayRole).toString();
+        if (QMessageBox::question(this, tr("Confirm Deletion"), QuickPlayModel::tr("Remove the shortcut “%1”?").arg(name),
+                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes)
+            m_quickPlay->removeShortcut(id);
+        return;
+    }
     if (!m_selectedInstance) {
         return;
     }
 
+    if (DownloadMenu::isBusy(m_selectedInstance)) {
+        statusBar()->showMessage(tr("This instance has an active download."), 5000);
+        return;
+    }
     if (m_selectedInstance->isRunning()) {
         CustomMessageBox::selectable(this, tr("Cannot Delete Running Instance"),
                                      tr("The selected instance is currently running and cannot be deleted. Please stop the instance before "
@@ -1604,6 +1837,10 @@ void MainWindow::on_actionExportInstanceFlamePack_triggered()
 
 void MainWindow::on_actionRenameInstance_triggered()
 {
+    if (const auto id = m_selectedShortcut; !id.isEmpty()) {
+        m_quickPlay->renameShortcut(this, id);
+        return;
+    }
     if (m_selectedInstance) {
         view->edit(view->currentIndex());
     }
@@ -1611,6 +1848,11 @@ void MainWindow::on_actionRenameInstance_triggered()
 
 void MainWindow::on_actionViewSelectedInstFolder_triggered()
 {
+    if (!m_selectedShortcut.isEmpty()) {
+        if (auto* instance = m_quickPlay->linkedInstance(m_selectedShortcut))
+            DesktopServices::openPath(QFileInfo(instance->instanceRoot()));
+        return;
+    }
     if (m_selectedInstance) {
         QString str = m_selectedInstance->instanceRoot();
         DesktopServices::openPath(QFileInfo(str));
@@ -1619,6 +1861,13 @@ void MainWindow::on_actionViewSelectedInstFolder_triggered()
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
+    if (m_downloads->hasActiveDownloads()) {
+        statusBar()->showMessage(tr("Wait for active downloads or cancel them from the Downloads menu."), 5000);
+        event->ignore();
+        return;
+    }
+
+    APPLICATION->settings()->set("InstanceToolbarSide", toolBarArea(ui->instanceToolBar) == Qt::RightToolBarArea ? "Right" : "Left");
     // Save the window state and geometry.
     APPLICATION->settings()->set("MainWindowState", QString::fromUtf8(saveState().toBase64()));
     APPLICATION->settings()->set("MainWindowGeometry", QString::fromUtf8(saveGeometry().toBase64()));
@@ -1630,6 +1879,11 @@ void MainWindow::changeEvent(QEvent* event)
 {
     if (event->type() == QEvent::LanguageChange) {
         retranslateUi();
+    } else if (event->type() == QEvent::FontChange && view) {
+        QMetaObject::invokeMethod(view, [this] {
+            view->doItemsLayout();
+            view->viewport()->update();
+        }, Qt::QueuedConnection);
     }
     QMainWindow::changeEvent(event);
 }
@@ -1639,6 +1893,10 @@ void MainWindow::instanceActivated(QModelIndex index)
     if (!index.isValid())
         return;
     QString id = index.data(InstanceList::InstanceIDRole).toString();
+    if (m_quickPlay->rowForId(id) >= 0) {
+        m_quickPlay->launchShortcut(this, id);
+        return;
+    }
     MinecraftInstance* inst = APPLICATION->instances()->getInstanceById(id);
     if (!inst)
         return;
@@ -1659,6 +1917,10 @@ void MainWindow::instanceActivated(QModelIndex index)
 
 void MainWindow::on_actionLaunchInstance_triggered()
 {
+    if (const auto id = m_selectedShortcut; !id.isEmpty()) {
+        m_quickPlay->launchShortcut(this, id);
+        return;
+    }
     if (m_selectedInstance && !m_selectedInstance->isRunning()) {
         APPLICATION->launch(m_selectedInstance);
     }
@@ -1666,6 +1928,11 @@ void MainWindow::on_actionLaunchInstance_triggered()
 
 void MainWindow::on_actionKillInstance_triggered()
 {
+    if (!m_selectedShortcut.isEmpty()) {
+        if (auto* instance = m_quickPlay->linkedInstance(m_selectedShortcut); instance && instance->isRunning())
+            APPLICATION->kill(instance);
+        return;
+    }
     if (m_selectedInstance && m_selectedInstance->isRunning()) {
         APPLICATION->kill(m_selectedInstance);
     }
@@ -1710,7 +1977,33 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
         disconnect(m_selectedInstance, &BaseInstance::profilerChanged, this, &MainWindow::refreshCurrentInstance);
     }
     QString id = current.data(InstanceList::InstanceIDRole).toString();
+    disconnect(m_shortcutRunningConnection);
+    m_selectedShortcut = m_quickPlay->rowForId(id) >= 0 ? id : QString();
     m_selectedInstance = APPLICATION->instances()->getInstanceById(id);
+    updateShortcutToolbar();
+    updateInstancePlayTime();
+    if (!m_selectedShortcut.isEmpty()) {
+        auto* linked = m_quickPlay->linkedInstance(id);
+        const bool running = linked && linked->isRunning();
+        ui->instanceToolBar->setEnabled(true);
+        setInstanceActionsEnabled(true);
+        ui->actionLaunchInstance->setEnabled(linked && linked->canLaunch() && !running);
+        ui->actionKillInstance->setEnabled(running);
+        ui->actionViewSelectedInstFolder->setEnabled(linked != nullptr);
+        ui->actionExportInstance->setEnabled(false);
+        ui->actionCreateInstanceShortcut->setEnabled(false);
+        const auto icon = qvariant_cast<QIcon>(current.data(Qt::DecorationRole));
+        m_currentInstIcon.clear();
+        m_changeIconButton->setIcon(icon);
+        ui->actionChangeInstIcon->setIcon(icon);
+        m_statusLeft->setText(current.data(Qt::ToolTipRole).toString().simplified());
+        updateStatusCenter();
+        updateLaunchButton();
+        APPLICATION->settings()->set("SelectedInstance", QString());
+        if (linked)
+            m_shortcutRunningConnection = connect(linked, &BaseInstance::runningStatusChanged, this, &MainWindow::refreshCurrentInstance);
+        return;
+    }
     if (m_selectedInstance) {
         ui->instanceToolBar->setEnabled(true);
         setInstanceActionsEnabled(true);
@@ -1732,7 +2025,6 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
     } else {
         APPLICATION->settings()->set("SelectedInstance", QString());
         selectionBad();
-        return;
     }
 }
 
@@ -1754,6 +2046,10 @@ void MainWindow::selectionBad()
 {
     // start by reseting everything...
     m_selectedInstance = nullptr;
+    disconnect(m_shortcutRunningConnection);
+    m_selectedShortcut.clear();
+    updateShortcutToolbar();
+    updateInstancePlayTime();
     m_statusLeft->setText(tr("No instance selected"));
 
     statusBar()->clearMessage();
@@ -1810,6 +2106,36 @@ void MainWindow::updateStatusCenter()
                 .arg(Time::prettifyDuration(timePlayed, APPLICATION->settings()->get("ShowGameTimeWithoutDays").toBool())));
     }
 }
+void MainWindow::updateInstancePlayTime()
+{
+    const bool show = m_selectedInstance && APPLICATION->settings()->get("ShowInstanceToolbarPlayTime").toBool();
+    if (show)
+        m_instancePlayTime->setText(tr("Play time: %1").arg(Time::prettifyDuration(m_selectedInstance->totalTimePlayed())));
+    else
+        m_instancePlayTime->clear();
+    m_instancePlayTime->setVisible(show);
+}
+
+void MainWindow::updateShortcutToolbar()
+{
+    const bool shortcut = !m_selectedShortcut.isEmpty();
+    ui->instanceToolBar->setActionAvailable(ui->actionExportInstance, !shortcut);
+    ui->instanceToolBar->setActionAvailable(ui->actionCreateInstanceShortcut, !shortcut);
+    ui->instanceToolBar->setWindowTitle(shortcut ? tr("Shortcut Toolbar") : tr("Instance Toolbar"));
+    ui->actionLaunchInstance->setToolTip(shortcut ? tr("Launch the selected shortcut.") : tr("Launch the selected instance."));
+    ui->actionKillInstance->setToolTip(shortcut ? tr("Stop the game linked to this shortcut.") : tr("Kill the running instance."));
+    ui->actionEditInstance->setToolTip(shortcut ? tr("Edit the selected shortcut.") : tr("Change the instance settings, mods and versions."));
+    ui->actionChangeInstGroup->setToolTip(shortcut ? tr("Change the selected shortcut's group.") : tr("Change the selected instance's group."));
+    ui->actionViewSelectedInstFolder->setToolTip(
+        shortcut ? tr("Open the folder linked to this shortcut.") : tr("Open the selected instance's root folder in a file browser."));
+    ui->actionCopyInstance->setToolTip(shortcut ? tr("Copy the selected shortcut.") : tr("Copy the selected instance."));
+    ui->actionDeleteInstance->setToolTip(shortcut ? tr("Delete the selected shortcut.") : tr("Delete the selected instance."));
+    m_changeIconButton->setToolTip(shortcut ? tr("Change the selected shortcut's icon.") : ui->actionChangeInstIcon->toolTip());
+    m_nameLabel->setToolTip(shortcut ? QuickPlayModel::tr("Rename shortcut") : ui->actionRenameInstance->toolTip());
+    if (shortcut)
+        m_nameLabel->setText(tr("Shortcut: %1").arg(view->currentIndex().data(Qt::DisplayRole).toString()));
+}
+
 // "Instance actions" are actions that require an instance to be selected (i.e. "new instance" is not here)
 // Actions that also require other conditions (e.g. a running instance) won't be changed.
 void MainWindow::setInstanceActionsEnabled(bool enabled)

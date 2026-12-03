@@ -40,6 +40,7 @@
 #include <memory>
 
 #include <QApplication>
+#include <QFont>
 #include <QDateTime>
 #include <QDebug>
 #include <QFlag>
@@ -183,12 +184,15 @@ class Application : public QApplication {
      */
     bool openJsonEditor(const QString& filename);
 
+    QFont systemUiFont() const { return m_systemUiFont; }
+    bool hasInstanceWindow(const QString& id) const;
     InstanceWindow* showInstanceWindow(MinecraftInstance* instance, const QString& page = QString());
     MainWindow* showMainWindow(bool minimized = false);
     ViewLogWindow* showLogWindow();
 
     void updateIsRunning(bool running);
     bool updatesAreAllowed() const;
+    bool hasActiveDownloads() const;
 
     void ShowGlobalSettings(class QWidget* parent, QString openPage = QString());
 
@@ -201,6 +205,7 @@ class Application : public QApplication {
     void updateAllowedChanged(bool status);
     void globalSettingsAboutToOpen();
     void globalSettingsApplied();
+    void javaInstalled();
     int currentCatChanged(int index);
 
     void oauthReplyRecieved(QVariantMap);
@@ -270,6 +275,7 @@ class Application : public QApplication {
     Qt::ApplicationState m_prevAppState = Qt::ApplicationInactive;
 #endif
 
+    QFont m_systemUiFont;
     // main state variables
     size_t m_openWindows = 0;
     size_t m_runningInstances = 0;

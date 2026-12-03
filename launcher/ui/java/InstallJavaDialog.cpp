@@ -36,9 +36,12 @@
 #include "meta/VersionList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "tasks/SequentialTask.h"
+#include "ui/MainWindow.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/java/VersionList.h"
+#include "ui/widgets/DownloadMenu.h"
 #include "ui/widgets/PageContainer.h"
 #include "ui/widgets/VersionSelectWidget.h"
 
@@ -323,6 +326,55 @@ void InstallDialog::validate(BasePage* selected)
     m_buttons->button(QDialogButtonBox::Ok)->setEnabled(!!std::dynamic_pointer_cast<Java::Metadata>(pageCast(selected)->selectedVersion()));
 }
 
+namespace {
+Task::Ptr makeInstallTask(const Metadata& meta, const QString& path)
+{
+    Task::Ptr task;
+    switch (meta.downloadType) {
+        case DownloadType::Manifest:
+            task = makeShared<ManifestDownloadTask>(meta.url, path, meta.checksumType, meta.checksumHash);
+            break;
+        case DownloadType::Archive:
+            task = makeShared<ArchiveDownloadTask>(meta.url, path, meta.checksumType, meta.checksumHash);
+            break;
+        case DownloadType::Unknown:
+            return nullptr;
+    }
+#if defined(Q_OS_MACOS)
+    auto seq = makeShared<SequentialTask>(InstallDialog::tr("Install Java"));
+    seq->addTask(task);
+    seq->addTask(makeShared<SymlinkTask>(path));
+    task = seq;
+#endif
+    return task;
+}
+
+bool startJavaDownload(DownloadMenu* menu, const std::shared_ptr<Metadata>& meta, const QString& path)
+{
+    static QSet<QString> activePaths;
+    if (activePaths.contains(path))
+        return false;
+
+    auto task = makeInstallTask(*meta, path);
+    if (!task)
+        return false;
+
+    auto* batch = new SequentialTask(InstallDialog::tr("Install Java"));
+    batch->addTask(task);
+    activePaths.insert(path);
+    QObject::connect(batch, &Task::finished, menu, [batch, path] {
+        activePaths.remove(path);
+        if (batch->wasSuccessful())
+            emit APPLICATION->javaInstalled();
+        else
+            FS::deletePath(path);
+    });
+    menu->start(batch, InstallDialog::tr("Install Java: %1").arg(meta->m_name), nullptr, nullptr,
+                [menu, meta, path] { return startJavaDownload(menu, meta, path); });
+    return true;
+}
+}  // namespace
+
 void InstallDialog::done(int result)
 {
     if (result == Accepted) {
@@ -369,6 +421,31 @@ void InstallDialog::done(int result)
         }
     }
 
+    auto meta = std::dynamic_pointer_cast<Java::Metadata>(pageCast(container->selectedPage())->selectedVersion());
+    if (!meta)
+        return;
+
+    const auto path = FS::PathCombine(APPLICATION->javaPath(), meta->m_name);
+    if (meta->downloadType == DownloadType::Unknown) {
+        CustomMessageBox::selectable(this, tr("Error"), tr("Could not determine Java download type!"), QMessageBox::Warning)->show();
+        return;
+    }
+    if (m_background) {
+        if (startJavaDownload(APPLICATION->showMainWindow()->downloads(), meta, path))
+            QDialog::done(result);
+        return;
+    }
+
+    auto task = makeInstallTask(*meta, path);
+    const auto deletePath = [path] { FS::deletePath(path); };
+    connect(task.get(), &Task::failed, this, [this, deletePath](const QString& reason) {
+        CustomMessageBox::selectable(this, tr("Error"), QString("Java download failed: %1").arg(reason), QMessageBox::Warning)->show();
+        deletePath();
+    });
+    connect(task.get(), &Task::aborted, this, deletePath);
+    ProgressDialog dialog(this);
+    dialog.setSkipButton(true, tr("Abort"));
+    dialog.execWithTask(task.get());
     QDialog::done(result);
 }
 

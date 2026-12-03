@@ -38,7 +38,6 @@
 #include "TexturePackPage.h"
 
 #include "ui/dialogs/CustomMessageBox.h"
-#include "ui/dialogs/ProgressDialog.h"
 #include "ui/dialogs/ResourceDownloadDialog.h"
 #include "ui/dialogs/ResourceUpdateDialog.h"
 
@@ -94,32 +93,8 @@ void TexturePackPage::downloadTexturePacks()
 
 void TexturePackPage::downloadDialogFinished(int result)
 {
-    if (result != 0) {
-        ConcurrentTask tasks("Download Texture Packs", APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
-        connect(&tasks, &Task::failed, this, [this](const QString& reason) {
-            CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show();
-        });
-        connect(&tasks, &Task::succeeded, this, [this, &tasks]() {
-            QStringList warnings = tasks.warnings();
-            if (warnings.count()) {
-                CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n'), QMessageBox::Warning)->show();
-            }
-        });
-
-        if (m_downloadDialog) {
-            for (auto& task : m_downloadDialog->getTasks()) {
-                tasks.addTask(task);
-            }
-        } else {
-            qWarning() << "ResourceDownloadDialog vanished before we could collect tasks!";
-        }
-
-        ProgressDialog loadDialog(this);
-        loadDialog.showSkipButton();
-        loadDialog.execWithTask(&tasks);
-
-        m_model->update();
-    }
+    if (result != 0 && m_downloadDialog)
+        queueDownloads(m_downloadDialog->getTasks(), tr("Download Texture Packs"));
     if (m_downloadDialog) {
         m_downloadDialog->deleteLater();
     }
@@ -127,6 +102,13 @@ void TexturePackPage::downloadDialogFinished(int result)
 
 void TexturePackPage::updateTexturePacks()
 {
+    if (downloadInProgress())
+        return;
+
+    if (m_instance->typeName() != "Minecraft") {
+        return;  // this is a null instance or a legacy instance
+    }
+
     if (APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
         QMessageBox::critical(this, tr("Error"), tr("Texture pack updates are unavailable when metadata is disabled!"));
         return;
@@ -171,32 +153,15 @@ void TexturePackPage::updateTexturePacks()
         return;
     }
 
-    if (updateDialog.exec() != 0) {
-        ConcurrentTask tasks("Download Texture Packs", APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
-        connect(&tasks, &Task::failed, this, [this](const QString& reason) {
-            CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show();
-        });
-        connect(&tasks, &Task::succeeded, this, [this, &tasks]() {
-            QStringList warnings = tasks.warnings();
-            if (warnings.count()) {
-                CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n'), QMessageBox::Warning)->show();
-            }
-        });
-
-        for (const auto& task : updateDialog.getTasks()) {
-            tasks.addTask(task);
-        }
-
-        ProgressDialog loadDialog(this);
-        loadDialog.showSkipButton();
-        loadDialog.execWithTask(&tasks);
-
-        m_model->update();
-    }
+    if (updateDialog.exec() != 0)
+        queueDownloads(updateDialog.getTasks(), tr("Download Texture Packs"));
 }
 
 void TexturePackPage::deleteTexturePackMetadata()
 {
+    if (downloadInProgress())
+        return;
+
     auto selection = m_filterModel->mapSelectionToSource(m_ui->treeView->selectionModel()->selection()).indexes();
     auto selectionCount = m_model->selectedTexturePacks(selection).length();
     if (selectionCount == 0) {
@@ -220,6 +185,13 @@ void TexturePackPage::deleteTexturePackMetadata()
 
 void TexturePackPage::changeTexturePackVersion()
 {
+    if (downloadInProgress())
+        return;
+
+    if (m_instance->typeName() != "Minecraft") {
+        return;  // this is a null instance or a legacy instance
+    }
+
     if (APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
         QMessageBox::critical(this, tr("Error"), tr("Texture pack updates are unavailable when metadata is disabled!"));
         return;

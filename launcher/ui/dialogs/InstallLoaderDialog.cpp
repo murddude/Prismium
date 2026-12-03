@@ -209,6 +209,8 @@ void InstallLoaderDialog::done(int result)
     if (result == Accepted) {
         auto* page = pageCast(container->selectedPage());
         if (page->selectedVersion()) {
+            if (beforeInstall && !beforeInstall())
+                return;
             if (!resolveLoaderConflicts(page))
                 return;
 

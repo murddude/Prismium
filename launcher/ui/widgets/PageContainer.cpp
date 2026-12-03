@@ -39,7 +39,11 @@
 #include "BuildConfig.h"
 #include "PageContainer_p.h"
 
+#include <QAbstractButton>
 #include <QDialogButtonBox>
+#include <QGroupBox>
+#include <QShortcut>
+#include <QToolButton>
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -65,14 +69,25 @@ class PageEntryFilterModel : public QSortFilterProxyModel {
    protected:
     bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override
     {
-        const QString pattern = filterRegularExpression().pattern();
+        const auto query = filterRegularExpression();
         auto* const model = static_cast<PageModel*>(sourceModel());
         auto* const page = model->pages().at(sourceRow);
         if (!page->shouldDisplay()) {
             return false;
         }
-        // Regular contents check, then check page-filter.
-        return QSortFilterProxyModel::filterAcceptsRow(sourceRow, sourceParent);
+        if (QSortFilterProxyModel::filterAcceptsRow(sourceRow, sourceParent))
+            return true;
+        const auto* widget = dynamic_cast<QWidget*>(page);
+        QStringList labels{page->displayName()};
+        for (const auto* child : widget->findChildren<QWidget*>()) {
+            if (auto* label = qobject_cast<const QLabel*>(child))
+                labels.append(label->text());
+            else if (auto* button = qobject_cast<const QAbstractButton*>(child))
+                labels.append(button->text());
+            else if (auto* group = qobject_cast<const QGroupBox*>(child))
+                labels.append(group->title());
+        }
+        return labels.join(' ').remove('&').contains(query);
     }
 };
 
@@ -191,8 +206,54 @@ void PageContainer::createUI()
     setLayout(m_layout);
 }
 
+void PageContainer::enableSearch()
+{
+    auto* header = m_layout->itemAtPosition(0, 1)->layout();
+    m_searchButton = new QToolButton(this);
+    m_searchButton->setObjectName("settingsSearchButton");
+    m_searchButton->setCheckable(true);
+    m_searchButton->setIcon(QIcon::fromTheme("launcher-search", QIcon::fromTheme("edit-find")));
+    m_search = new QLineEdit(this);
+    m_search->setObjectName("settingsSearch");
+    m_search->setClearButtonEnabled(true);
+    m_search->hide();
+    header->addWidget(m_search);
+    header->addWidget(m_searchButton);
+    connect(m_searchButton, &QToolButton::toggled, this, [this](bool open) {
+        m_search->setVisible(open);
+        if (open)
+            m_search->setFocus();
+        else
+            m_search->clear();
+    });
+    connect(m_search, &QLineEdit::textChanged, this, [this](const QString& text) {
+        m_proxyModel->setFilterFixedString(text.trimmed());
+        if (m_proxyModel->rowCount() == 0) {
+            showPage(-1);
+            m_header->setText(tr("No matching settings"));
+        } else if (!m_pageList->currentIndex().isValid() || !m_currentPage) {
+            m_pageList->setCurrentIndex(m_proxyModel->index(0, 0));
+        }
+    });
+    auto* find = new QShortcut(QKeySequence::Find, this);
+    connect(find, &QShortcut::activated, this, [this] {
+        m_searchButton->setChecked(true);
+        m_search->setFocus();
+        m_search->selectAll();
+    });
+    auto* close = new QShortcut(QKeySequence(Qt::Key_Escape), m_search);
+    close->setContext(Qt::WidgetShortcut);
+    connect(close, &QShortcut::activated, this, [this] { m_searchButton->setChecked(false); });
+    retranslate();
+}
+
 void PageContainer::retranslate()
 {
+    if (m_search) {
+        m_search->setPlaceholderText(tr("Search settings"));
+        m_searchButton->setToolTip(m_search->placeholderText());
+        m_searchButton->setAccessibleName(m_search->placeholderText());
+    }
     if (m_currentPage) {
         m_header->setText(m_currentPage->displayName());
     }
@@ -252,9 +313,7 @@ void PageContainer::currentChanged(const QModelIndex& current)
 {
     int selectedIndex = current.isValid() ? m_proxyModel->mapToSource(current).row() : -1;
 
-    Q_ASSERT(selectedIndex < m_model->pages().size() && selectedIndex >= 0);
-
-    auto* selected = m_model->pages().at(selectedIndex);
+    auto* selected = selectedIndex >= 0 ? m_model->pages().at(selectedIndex) : nullptr;
     auto* previous = m_currentPage;
 
     emit selectedPageChanged(previous, selected);

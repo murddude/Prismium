@@ -7,6 +7,8 @@
 #include <QThread>
 #include <QTreeView>
 
+#include <functional>
+
 #include "Resource.h"
 #include "tasks/ConcurrentTask.h"
 #include "tasks/Task.h"
@@ -185,6 +187,10 @@ class ResourceFolderModel : public QAbstractListModel {
     class ProxyModel : public QSortFilterProxyModel {
        public:
         explicit ProxyModel(QObject* parent = nullptr) : QSortFilterProxyModel(parent) {}
+        void setResourceFilter(std::function<bool(const Resource&)> filter);
+
+       private:
+        std::function<bool(const Resource&)> m_resourceFilter;
 
        protected:
         bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override;

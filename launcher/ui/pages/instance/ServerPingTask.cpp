@@ -32,6 +32,7 @@ void ServerPingTask::executeTask()
 
         connect(client, &McClient::succeeded, this, [this](QJsonObject data) {
             m_outputOnlinePlayers = getOnlinePlayers(data);
+            m_outputVersion = data.value("version").toObject().value("name").toString().simplified();
             qDebug() << "Online players:" << m_outputOnlinePlayers;
             emitSucceeded();
         });

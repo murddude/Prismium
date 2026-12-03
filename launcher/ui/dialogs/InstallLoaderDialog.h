@@ -19,6 +19,7 @@
 #pragma once
 
 #include <QDialog>
+#include <functional>
 #include "ui/pages/BasePageProvider.h"
 
 class InstallLoaderPage;
@@ -37,6 +38,7 @@ class InstallLoaderDialog final : public QDialog, protected BasePageProvider {
     QString dialogTitle() override;
 
     void validate(BasePage* page);
+    std::function<bool()> beforeInstall;
     void done(int result) override;
 
    private:

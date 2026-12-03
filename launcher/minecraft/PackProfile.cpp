@@ -678,16 +678,16 @@ void PackProfile::invalidateLaunchProfile()
     d->m_profile.reset();
 }
 
-void PackProfile::installJarMods(QStringList selectedFiles)
+bool PackProfile::installJarMods(QStringList selectedFiles)
 {
     // FIXME: get rid of _internal
-    installJarMods_internal(selectedFiles);
+    return installJarMods_internal(selectedFiles);
 }
 
-void PackProfile::installCustomJar(QString selectedFile)
+bool PackProfile::installCustomJar(QString selectedFile)
 {
     // FIXME: get rid of _internal
-    installCustomJar_internal(selectedFile);
+    return installCustomJar_internal(selectedFile);
 }
 
 bool PackProfile::installComponents(QStringList selectedFiles)
@@ -1029,25 +1029,58 @@ void PackProfile::disableInteraction(bool disable)
 std::optional<ModPlatform::ModLoaderTypes> PackProfile::getModLoaders()
 {
     ModPlatform::ModLoaderTypes result;
-    bool has_any_loader = false;
+    const auto enabled = [this](const QString& uid) {
+        const auto entry = getComponent(uid);
+        return entry && entry->isEnabled();
+    };
+    for (auto it = Component::KNOWN_MODLOADERS.cbegin(); it != Component::KNOWN_MODLOADERS.cend(); ++it) {
+        if (enabled(it.key()))
+            result |= it.value().type;
+    }
+    if (enabled("org.dimdev.rift"))
+        result |= ModPlatform::Rift;
+    if (enabled("net.ornithemc.ornithe"))
+        result |= ModPlatform::Ornithe;
 
-    QMapIterator<QString, ModloaderMapEntry> i(Component::KNOWN_MODLOADERS);
-
-    while (i.hasNext()) {
-        i.next();
-        if (auto c = getComponent(i.key()); c != nullptr && c->isEnabled()) {
-            result |= i.value().type;
-            has_any_loader = true;
-        }
+    const auto fabricVersion = enabled("net.fabricmc.fabric-loader") ? getComponentVersion("net.fabricmc.fabric-loader") : QString();
+    if (enabled("custom.jarmod.bta") || fabricVersion.contains("-bta.")) {
+        result.setFlag(ModPlatform::Fabric, false);
+        result |= ModPlatform::BTA;
+    } else if (enabled("babric") || enabled("babric.loader") || enabled("babric.intermediary") || fabricVersion.contains("-babric")) {
+        result.setFlag(ModPlatform::Fabric, false);
+        result |= ModPlatform::Babric;
     }
 
-    if (!has_any_loader)
+    for (const auto& entry : d->components) {
+        if (!entry->isEnabled())
+            continue;
+        if (entry->getID().startsWith("custom.jarmod.") && entry->getName().startsWith("ModLoader ", Qt::CaseInsensitive))
+            result |= ModPlatform::Risugami;
+        if (entry->getID() == "net.fabricmc.intermediary" || entry->getID() == "org.quiltmc.hashed") {
+            const auto patch = entry->getVersionFile();
+            if (patch && std::any_of(patch->libraries.cbegin(), patch->libraries.cend(), [](const auto& library) {
+                    return library && library->artifactPrefix().startsWith("net.ornithemc:calamus");
+                })) {
+                result.setFlag(ModPlatform::Fabric, false);
+                result.setFlag(ModPlatform::Quilt, false);
+                result |= ModPlatform::Ornithe;
+            }
+        }
+    }
+    if (!result)
         return {};
     return result;
 }
 
 std::optional<ModPlatform::ModLoaderTypes> PackProfile::getSupportedModLoaders()
 {
+    if (d->m_instance->settings()->get("OverrideModDownloadLoaders").toBool()) {
+        ModPlatform::ModLoaderTypes override;
+        for (const auto& loader : Json::toStringList(d->m_instance->settings()->get("ModDownloadLoaders").toString()))
+            override |= ModPlatform::getModLoaderFromString(loader);
+        if (override)
+            return override;
+    }
     auto loadersOpt = getModLoaders();
     if (!loadersOpt.has_value())
         return loadersOpt;
@@ -1062,22 +1095,7 @@ std::optional<ModPlatform::ModLoaderTypes> PackProfile::getSupportedModLoaders()
 
 QList<ModPlatform::ModLoaderType> PackProfile::getModLoadersList()
 {
-    QList<ModPlatform::ModLoaderType> result;
-    for (auto c : d->components) {
-        if (c->isEnabled() && Component::KNOWN_MODLOADERS.contains(c->getID())) {
-            result.append(Component::KNOWN_MODLOADERS[c->getID()].type);
-        }
-    }
-
-    // TODO: remove this or add version condition once Quilt drops official Fabric support
-    if (result.contains(ModPlatform::Quilt) && !result.contains(ModPlatform::Fabric)) {
-        result.append(ModPlatform::Fabric);
-    }
-    if (getComponentVersion("net.minecraft") == "1.20.1" && result.contains(ModPlatform::NeoForge) &&
-        !result.contains(ModPlatform::Forge)) {
-        result.append(ModPlatform::Forge);
-    }
-    return result;
+    return ModPlatform::modLoaderTypesToList(getSupportedModLoaders().value_or(ModPlatform::ModLoaderTypes{}));
 }
 
 bool PackProfile::updateLatestMinecraft(bool onlyRelease)

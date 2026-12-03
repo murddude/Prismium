@@ -39,6 +39,43 @@
       </property>
       <layout class="QVBoxLayout" name="verticalLayout_3">
        <item>
+        <layout class="QHBoxLayout" name="editionLayout">
+         <item><widget class="QLabel" name="editionLabel"><property name="text"><string>Edition</string></property></widget></item>
+         <item><widget class="QComboBox" name="edition">
+          <item><property name="text"><string>Java Edition</string></property></item>
+          <item><property name="text"><string>Horizon (Rust)</string></property></item>
+         </widget></item>
+         <item><spacer name="editionSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QWidget" name="horizonOptions">
+         <layout class="QVBoxLayout" name="horizonLayout">
+          <item><widget class="QLabel" name="horizonHelp">
+           <property name="wordWrap"><bool>true</bool></property>
+           <property name="text"><string>Sign in to Prism with a Microsoft account that owns Minecraft: Java Edition. For manual setup, choose horizon-client and the output folder from horizon-prepare for Minecraft 26.3.</string></property>
+          </widget></item>
+          <item><widget class="QCheckBox" name="horizonAutoInstall"><property name="text"><string>Download and prepare Horizon on first launch</string></property></widget></item>
+          <item><widget class="QWidget" name="horizonFiles">
+           <layout class="QVBoxLayout" name="horizonFilesLayout">
+          <item><layout class="QHBoxLayout" name="horizonPathLayout">
+           <item><widget class="QLineEdit" name="horizonExecutable"><property name="placeholderText"><string>Horizon client executable</string></property></widget></item>
+           <item><widget class="QPushButton" name="browseHorizon"><property name="text"><string>Browse…</string></property></widget></item>
+           <item><widget class="QPushButton" name="horizonWebsite"><property name="text"><string>Horizon setup guide</string></property></widget></item>
+          </layout></item>
+          <item><layout class="QHBoxLayout" name="horizonResourcesLayout">
+           <item><widget class="QLineEdit" name="horizonResources"><property name="placeholderText"><string>Prepared Horizon resources folder</string></property></widget></item>
+           <item><widget class="QPushButton" name="browseHorizonResources"><property name="text"><string>Browse…</string></property></widget></item>
+          </layout></item>
+           </layout>
+          </widget></item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QWidget" name="javaOptions">
+         <layout class="QVBoxLayout" name="javaLayout">
+       <item>
         <layout class="QHBoxLayout" name="minecraftLayout">
          <item>
           <widget class="VersionSelectWidget" name="versionList" native="true">
@@ -115,6 +152,7 @@
              </property>
             </widget>
            </item>
+           <item><widget class="QCheckBox" name="jokeFilter"><property name="text"><string>April Fools</string></property></widget></item>
            <item>
             <spacer name="verticalSpacer">
              <property name="orientation">
@@ -162,6 +200,15 @@
              <verstretch>0</verstretch>
             </sizepolicy>
            </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QWidget" name="loaderInstallOptions">
+           <layout class="QVBoxLayout" name="loaderInstallLayout">
+           <item><widget class="QLabel" name="loaderHelp"><property name="wordWrap"><bool>true</bool></property></widget></item>
+           <item><widget class="QPushButton" name="loaderSource"><property name="text"><string>Loader website</string></property></widget></item>
+           <item><widget class="QPushButton" name="loaderFile"><property name="text"><string>Choose loader file…</string></property></widget></item>
+           </layout>
           </widget>
          </item>
          <item>
@@ -240,6 +287,56 @@
             </widget>
            </item>
            <item>
+            <widget class="QRadioButton" name="risugamiFilter">
+             <property name="text">
+              <string>Risugami’s ModLoader</string>
+             </property>
+             <attribute name="buttonGroup">
+              <string notr="true">loaderBtnGroup</string>
+             </attribute>
+            </widget>
+           </item>
+           <item>
+            <widget class="QRadioButton" name="ornitheFilter">
+             <property name="text">
+              <string>Ornithe</string>
+             </property>
+             <attribute name="buttonGroup">
+              <string notr="true">loaderBtnGroup</string>
+             </attribute>
+            </widget>
+           </item>
+           <item>
+            <widget class="QRadioButton" name="riftFilter">
+             <property name="text">
+              <string>Rift</string>
+             </property>
+             <attribute name="buttonGroup">
+              <string notr="true">loaderBtnGroup</string>
+             </attribute>
+            </widget>
+           </item>
+           <item>
+            <widget class="QRadioButton" name="babricFilter">
+             <property name="text">
+              <string>Babric</string>
+             </property>
+             <attribute name="buttonGroup">
+              <string notr="true">loaderBtnGroup</string>
+             </attribute>
+            </widget>
+           </item>
+           <item>
+            <widget class="QRadioButton" name="btaBabricFilter">
+             <property name="text">
+              <string>BTA Babric</string>
+             </property>
+             <attribute name="buttonGroup">
+              <string notr="true">loaderBtnGroup</string>
+             </attribute>
+            </widget>
+           </item>
+           <item>
             <spacer name="verticalSpacer_2">
              <property name="orientation">
               <enum>Qt::Vertical</enum>
@@ -262,6 +359,9 @@
           </layout>
          </item>
         </layout>
+       </item>
+         </layout>
+        </widget>
        </item>
       </layout>
      </widget>

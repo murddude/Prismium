@@ -28,12 +28,15 @@ class WideBar : public QToolBar {
     QMenu* createContextMenu(QWidget* parent = nullptr, const QString& title = QString());
 
     void removeAction(QAction* action);
+    void setActionAvailable(QAction* action, bool available);
 
    private:
     struct BarEntry {
         enum class Type { None, Action, Separator, Spacer } type = Type::None;
         QAction* bar_action = nullptr;
         QAction* menu_action = nullptr;
+        bool available = true;
+        bool user_visible = true;
     };
 
     auto getMatching(QAction* act) -> QList<BarEntry>::iterator;

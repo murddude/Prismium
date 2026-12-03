@@ -22,5 +22,9 @@
 
 void QuitAfterGameStop::executeTask()
 {
+    if (APPLICATION->hasActiveDownloads()) {
+        emitSucceeded();
+        return;
+    }
     APPLICATION->quit();
 }

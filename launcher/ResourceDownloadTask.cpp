@@ -57,7 +57,7 @@ ResourceDownloadTask::ResourceDownloadTask(ModPlatform::IndexedPack::Ptr pack,
                                            bool isIndexed,
                                            QString downloadReason,
                                            QString dependentOn)
-    : m_pack(std::move(pack)), m_pack_version(std::move(version)), m_pack_model(packs)
+    : m_pack(std::move(pack)), m_pack_version(std::move(version)), m_pack_model(packs), m_downloadReason(downloadReason), m_dependentOn(dependentOn)
 {
     if (isIndexed) {
         m_update_task.reset(new LocalResourceUpdateTask(m_pack_model->indexDir(), *m_pack, m_pack_version));
@@ -67,6 +67,7 @@ ResourceDownloadTask::ResourceDownloadTask(ModPlatform::IndexedPack::Ptr pack,
     }
 
     m_filesNetJob.reset(new NetJob(tr("Resource download"), APPLICATION->network()));
+    m_filesNetJob->setAskRetry(false);
     m_filesNetJob->setStatus(tr("Downloading resource:\n%1").arg(m_pack_version.downloadUrl));
 
     auto action = Net::ApiRequest::makeFile(
@@ -100,6 +101,13 @@ ResourceDownloadTask::ResourceDownloadTask(ModPlatform::IndexedPack::Ptr pack,
     connect(m_filesNetJob.get(), &NetJob::failed, this, &ResourceDownloadTask::downloadFailed);
 
     addTask(m_filesNetJob);
+}
+
+Task::Ptr ResourceDownloadTask::retryCopy() const
+{
+    auto* task = new ResourceDownloadTask(m_pack, m_pack_version, m_pack_model, bool(m_update_task), m_downloadReason, m_dependentOn);
+    task->to_delete = to_delete;
+    return Task::Ptr(task);
 }
 
 void ResourceDownloadTask::downloadSucceeded()
@@ -144,5 +152,6 @@ void ResourceDownloadTask::downloadProgressChanged(qint64 current, qint64 total)
 // downloaded successfully!
 void ResourceDownloadTask::hasOldResource(const QString& name, const QString& filename)
 {
-    to_delete = { name, filename };
+    if (filename != m_pack_version.fileName)
+        to_delete = { name, filename };
 }
