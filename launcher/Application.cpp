@@ -737,7 +737,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Folders
         m_settings->registerSetting("InstanceDir", "instances");
-        m_settings->registerSetting("AdditionalInstanceDirs", QVariant(QStringList()));
+        m_settings->registerSetting("AdditionalInstanceDirs", "[]");
         m_settings->registerSetting("LastUsedInstDirForNewInstance", "");
         m_settings->registerSetting({ "CentralModsDir", "ModsDir" }, "mods");
         m_settings->registerSetting("IconsDir", "icons");
@@ -985,14 +985,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "<> Settings loaded.";
     }
 
-    // Initialize playtime settings, stored separately so this data can be synced
-    // independently of machine-specific configuration
-    {
-        m_playtimeSettings.reset(new INISettingsObject(QString("playtime.cfg"), this));
-        m_playtimeSettings->registerSetting("TotalPlayTime", 0);
-        m_playtimeSettings->registerSetting("TotalPlayTimeMigrated", false);
-    }
-
 #ifndef QT_NO_ACCESSIBILITY
     QAccessible::installFactory(groupViewAccessibleFactory);
 #endif /* !QT_NO_ACCESSIBILITY */
@@ -1050,7 +1042,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         if (FS::checkProblemticPathJava(QDir(instDir))) {
             qWarning() << "Your instance path contains \'!\' and this is known to cause java problems!";
         }
-        QStringList additionalDirs = m_settings->get("AdditionalInstanceDirs").toStringList();
+        QStringList additionalDirs = Json::toStringList(m_settings->get("AdditionalInstanceDirs").toString());
+
         QStringList allInstDirs;
         allInstDirs << instDir;
         for (const auto& dir : additionalDirs) {
