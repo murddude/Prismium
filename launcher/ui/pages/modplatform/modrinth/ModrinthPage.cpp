@@ -112,6 +112,7 @@ void ModrinthPage::retranslate()
 void ModrinthPage::openedImpl()
 {
     BasePage::openedImpl();
+    loadCategories();
     suggestCurrent();
     triggerSearch();
 }
@@ -391,6 +392,12 @@ void ModrinthPage::createFilterWidget()
     connect(m_ui->filterButton, &QPushButton::clicked, this, [this] { m_filterWidget->setHidden(!m_filterWidget->isHidden()); });
 
     connect(m_filterWidget.get(), &ModFilterWidget::filterChanged, this, &ModrinthPage::triggerSearch);
+}
+
+void ModrinthPage::loadCategories()
+{
+    if (m_categoriesTask && (m_categoriesTask->isRunning() || m_categoriesTask->wasSuccessful()))
+        return;
     auto [categoriesTask, response] = ModrinthAPI::get().getModCategories();
     m_categoriesTask = categoriesTask;
     connect(m_categoriesTask.get(), &Task::succeeded, this, [this, response]() {

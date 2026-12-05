@@ -85,9 +85,11 @@ class ModrinthPage : public QWidget, public ModpackProviderBasePage {
     void onSelectionChanged(QModelIndex curr, QModelIndex prev);
     void onVersionSelectionChanged(int index);
     void triggerSearch();
-    void createFilterWidget();
 
    private:
+    void createFilterWidget();
+    void loadCategories();
+
     Ui::ModrinthPage* m_ui;
     NewInstanceDialog* m_dialog;
     Modrinth::ModpackListModel* m_model;
