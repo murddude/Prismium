@@ -18,6 +18,7 @@
 
 #include "IconTheme.h"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QSettings>
 
@@ -31,6 +32,8 @@ bool IconTheme::load()
     QSettings settings(path, QSettings::IniFormat);
     settings.beginGroup("Icon Theme");
     m_name = settings.value("Name").toString();
+    if (m_id == "pink" && m_name == "Kitten Bows")
+        m_name = QCoreApplication::translate("IconTheme", "Kitten Bows");
     settings.endGroup();
     return !m_name.isNull();
 }

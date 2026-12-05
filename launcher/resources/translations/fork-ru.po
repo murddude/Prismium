@@ -755,6 +755,14 @@ msgctxt "AppearanceWidget"
 msgid "Cute"
 msgstr "Милый"
 
+msgctxt "CustomTheme"
+msgid "Strawberry Milk"
+msgstr "Клубничное молоко"
+
+msgctxt "IconTheme"
+msgid "Kitten Bows"
+msgstr "Кошачьи бантики"
+
 msgctxt "AppearanceWidget"
 msgid "Save as Preset…"
 msgstr "Сохранить как пресет…"
@@ -770,6 +778,26 @@ msgstr "Название пресета:"
 msgctxt "AppearanceWidget"
 msgid "A preset with this name already exists."
 msgstr "Пресет с таким названием уже есть."
+
+msgctxt "AppearanceWidget"
+msgid "Rename Preset…"
+msgstr "Переименовать пресет…"
+
+msgctxt "AppearanceWidget"
+msgid "Delete Preset…"
+msgstr "Удалить пресет…"
+
+msgctxt "AppearanceWidget"
+msgid "Rename Appearance Preset"
+msgstr "Переименование пресета оформления"
+
+msgctxt "AppearanceWidget"
+msgid "Delete Appearance Preset"
+msgstr "Удаление пресета оформления"
+
+msgctxt "AppearanceWidget"
+msgid "Delete the appearance preset “%1”?"
+msgstr "Удалить пресет оформления «%1»?"
 
 msgctxt "Java::InstallDialog"
 msgid "Java download failed: %1"

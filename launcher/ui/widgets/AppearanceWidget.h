@@ -45,10 +45,13 @@ class AppearanceWidget : public QWidget {
     void retranslateUi();
 
    private:
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void loadAppearancePresets();
     void syncAppearancePreset();
     void applyAppearancePreset();
     void saveAppearancePreset();
+    void showPresetMenu(int row, const QPoint& position);
+    void editAppearancePreset(int reference, const QString& oldName, bool remove);
     QVariantMap currentAppearance() const;
     void applySavedAppearance(const QVariantMap& appearance);
     void applyIconTheme(int index);

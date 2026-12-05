@@ -36,6 +36,7 @@
 #include "CustomTheme.h"
 #include <FileSystem.h>
 #include <Json.h>
+#include <QCoreApplication>
 #include "ThemeManager.h"
 
 const char* themeFile = "theme.json";
@@ -136,6 +137,8 @@ QString CustomTheme::id()
 
 QString CustomTheme::name()
 {
+    if (m_id == "Prismium Pink" && (m_name == "Prismium Pink" || m_name == "Strawberry Milk"))
+        return QCoreApplication::translate("CustomTheme", "Strawberry Milk");
     return m_name;
 }
 

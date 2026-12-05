@@ -878,6 +878,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("LauncherFont", hasMinecraftFont ? QStringLiteral("Minecraft") : QString());
         m_settings->registerSetting("LauncherFontFile", "");
         m_settings->registerSetting("AppearancePresets", "[]");
+        m_settings->registerSetting("AppearancePresetOverrides", "{}");
         m_settings->registerSetting("QuickPlayShortcuts", "[]");
         m_settings->registerSetting("FloatingInstancePositions", "{}");
         m_settings->registerSetting("InstanceToolbarSide", "Left");

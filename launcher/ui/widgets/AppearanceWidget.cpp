@@ -38,6 +38,8 @@
 #include "ui_AppearanceWidget.h"
 
 #include <DesktopServices.h>
+#include <QAbstractItemView>
+#include <QContextMenuEvent>
 #include <QFile>
 #include <QFontDatabase>
 #include <QGraphicsOpacityEffect>
@@ -45,6 +47,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMenu>
 #include <QMessageBox>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -59,6 +62,8 @@
 #include "settings/SettingsObject.h"
 
 namespace {
+constexpr int presetReferenceRole = Qt::UserRole + 1;
+
 struct PresetLayout {
     const char* toolbarSide;
     const char* instanceView;
@@ -68,6 +73,7 @@ struct PresetLayout {
 };
 
 struct AppearancePreset {
+    const char* id;
     const char* name;
     const char* theme;
     const char* icons;
@@ -95,15 +101,16 @@ struct AppearancePreset {
 
 constexpr PresetLayout rightGroupedLayout{ "Right", "Grouped", false, false, false };
 constexpr AppearancePreset appearancePresets[]{
-    { QT_TRANSLATE_NOOP("AppearanceWidget", "Classic"), "Windows", "multimc", "original", "Iosevka Nerd Font", "", true,
+    { "classic", QT_TRANSLATE_NOOP("AppearanceWidget", "Classic"), "Windows", "multimc", "original", "Iosevka Nerd Font", "", true,
       ":/icons/multimc/22x22/settings.png" },
-    { "Prismium", "Prismium Lime", "Ore UI", "lime", "Minecraft", "kitteh", false },
-    { QT_TRANSLATE_NOOP("AppearanceWidget", "Copper"), "Prismium Copper", "graphite", "copper", "Noto Serif", "rory", false,
+    { "prismium", "Prismium", "Prismium Lime", "Ore UI", "lime", "Minecraft", "kitteh", false },
+    { "copper", QT_TRANSLATE_NOOP("AppearanceWidget", "Copper"), "Prismium Copper", "graphite", "copper", "Noto Serif", "rory", false,
       ":/icons/graphite/scalable/resourcepacks.svg" },
-    { QT_TRANSLATE_NOOP("AppearanceWidget", "Original"), "dark", "pe_colored", "original", "", "kitteh", false, nullptr, &rightGroupedLayout },
-    { QT_TRANSLATE_NOOP("AppearanceWidget", "Night"), "Kanagawa", "flat_white", "lime", "Open Sans ExtraBold", "kitteh", false,
+    { "original", QT_TRANSLATE_NOOP("AppearanceWidget", "Original"), "dark", "pe_colored", "original", "", "kitteh", false, nullptr,
+      &rightGroupedLayout },
+    { "night", QT_TRANSLATE_NOOP("AppearanceWidget", "Night"), "Kanagawa", "flat_white", "lime", "Open Sans ExtraBold", "kitteh", false,
       ":/icons/flat_white/scalable/cat.svg", &rightGroupedLayout },
-    { QT_TRANSLATE_NOOP("AppearanceWidget", "Cute"), "Prismium Pink", "pink", "original", "", "teawie", false,
+    { "cute", QT_TRANSLATE_NOOP("AppearanceWidget", "Cute"), "Prismium Pink", "pink", "original", "", "teawie", false,
       ":/icons/pink/scalable/cat.svg" },
 };
 constexpr int builtInPresetCount = std::size(appearancePresets);
@@ -112,6 +119,12 @@ QJsonArray savedAppearancePresets()
 {
     const auto json = APPLICATION->settings()->get("AppearancePresets").toString().toUtf8();
     return QJsonDocument::fromJson(json).array();
+}
+
+QJsonObject appearancePresetOverrides()
+{
+    const auto json = APPLICATION->settings()->get("AppearancePresetOverrides").toString().toUtf8();
+    return QJsonDocument::fromJson(json).object();
 }
 
 QString catFitMode(int index)
@@ -218,6 +231,12 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->reloadThemesButton, &QPushButton::pressed, this, &AppearanceWidget::loadThemeSettings);
     connect(m_ui->applyPresetButton, &QPushButton::clicked, this, &AppearanceWidget::applyAppearancePreset);
     connect(m_ui->savePresetButton, &QPushButton::clicked, this, &AppearanceWidget::saveAppearancePreset);
+    auto* picker = m_ui->presetComboBox;
+    picker->setContextMenuPolicy(Qt::CustomContextMenu);
+    picker->view()->viewport()->installEventFilter(this);
+    connect(picker, &QWidget::customContextMenuRequested, this, [this, picker](const QPoint& position) {
+        showPresetMenu(picker->currentIndex(), picker->mapToGlobal(position));
+    });
     connect(m_ui->presetComboBox, &QComboBox::currentIndexChanged, this, [this](int index) {
         m_ui->applyPresetButton->setEnabled(index >= 0);
     });
@@ -299,17 +318,27 @@ void AppearanceWidget::retranslateUi()
 void AppearanceWidget::loadAppearancePresets()
 {
     m_ui->presetComboBox->clear();
-    for (const auto& preset : appearancePresets) {
+    const auto overrides = appearancePresetOverrides();
+    for (int i = 0; i < builtInPresetCount; ++i) {
+        const auto& preset = appearancePresets[i];
+        const auto customization = overrides.value(preset.id).toObject();
+        if (customization.value("hidden").toBool())
+            continue;
         const auto preview = preset.previewPath ? QIcon(QString::fromLatin1(preset.previewPath))
                                                 : Application::logoForId(QString::fromLatin1(preset.logo));
-        m_ui->presetComboBox->addItem(preview, tr(preset.name));
+        m_ui->presetComboBox->addItem(preview, customization.value("name").toString(tr(preset.name)));
+        // Negative references identify built-in presets, others index the saved entries.
+        m_ui->presetComboBox->setItemData(m_ui->presetComboBox->count() - 1, -1 - i, presetReferenceRole);
     }
-    for (const auto& entry : savedAppearancePresets()) {
-        const auto preset = entry.toObject();
+    const auto saved = savedAppearancePresets();
+    for (int i = 0; i < saved.size(); ++i) {
+        const auto preset = saved.at(i).toObject();
         const auto name = preset.value("name").toString();
         const auto appearance = preset.value("appearance").toObject().toVariantMap();
-        if (!name.isEmpty() && !appearance.isEmpty())
+        if (!name.isEmpty() && !appearance.isEmpty()) {
             m_ui->presetComboBox->addItem(Application::logoForId(appearance.value("LauncherLogo").toString()), name, appearance);
+            m_ui->presetComboBox->setItemData(m_ui->presetComboBox->count() - 1, i, presetReferenceRole);
+        }
     }
     syncAppearancePreset();
 }
@@ -359,6 +388,76 @@ void AppearanceWidget::saveAppearancePreset()
     m_ui->presetComboBox->setCurrentIndex(m_ui->presetComboBox->count() - 1);
 }
 
+void AppearanceWidget::showPresetMenu(int row, const QPoint& position)
+{
+    if (row < 0)
+        return;
+    const auto name = m_ui->presetComboBox->itemText(row);
+    const int reference = m_ui->presetComboBox->itemData(row, presetReferenceRole).toInt();
+    m_ui->presetComboBox->hidePopup();
+    auto* menu = new QMenu(this);
+    connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
+    menu->addAction(tr("Rename Preset…"), this, [this, reference, name] { editAppearancePreset(reference, name, false); });
+    menu->addAction(tr("Delete Preset…"), this, [this, reference, name] { editAppearancePreset(reference, name, true); });
+    menu->popup(position);
+}
+
+bool AppearanceWidget::eventFilter(QObject* watched, QEvent* event)
+{
+    auto* presetList = m_ui->presetComboBox->view();
+    if (watched == presetList->viewport() && event->type() == QEvent::ContextMenu) {
+        const auto* context = static_cast<QContextMenuEvent*>(event);
+        showPresetMenu(presetList->indexAt(context->pos()).row(), context->globalPos());
+        return true;
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void AppearanceWidget::editAppearancePreset(int reference, const QString& oldName, bool remove)
+{
+    QString name;
+    if (remove) {
+        if (QMessageBox::question(this, tr("Delete Appearance Preset"), tr("Delete the appearance preset “%1”?").arg(oldName)) != QMessageBox::Yes)
+            return;
+    } else {
+        bool accepted = false;
+        const auto title = tr("Rename Appearance Preset");
+        name = QInputDialog::getText(this, title, tr("Preset name:"), QLineEdit::Normal, oldName, &accepted).trimmed();
+        if (!accepted || name.isEmpty() || name == oldName)
+            return;
+        if (name.compare(oldName, Qt::CaseInsensitive) != 0 && m_ui->presetComboBox->findText(name, Qt::MatchFixedString) >= 0) {
+            QMessageBox::information(this, title, tr("A preset with this name already exists."));
+            return;
+        }
+    }
+
+    auto* settings = APPLICATION->settings();
+    if (reference < 0) {
+        auto overrides = appearancePresetOverrides();
+        const auto id = QString::fromLatin1(appearancePresets[-1 - reference].id);
+        auto customization = overrides.value(id).toObject();
+        if (remove)
+            customization.insert("hidden", true);
+        else
+            customization.insert("name", name);
+        overrides.insert(id, customization);
+        settings->set("AppearancePresetOverrides", QString::fromUtf8(QJsonDocument(overrides).toJson(QJsonDocument::Compact)));
+    } else {
+        auto saved = savedAppearancePresets();
+        if (reference >= saved.size())
+            return;
+        if (remove) {
+            saved.removeAt(reference);
+        } else {
+            auto preset = saved.at(reference).toObject();
+            preset.insert("name", name);
+            saved.replace(reference, preset);
+        }
+        settings->set("AppearancePresets", QString::fromUtf8(QJsonDocument(saved).toJson(QJsonDocument::Compact)));
+    }
+    loadAppearancePresets();
+}
+
 void AppearanceWidget::applySavedAppearance(const QVariantMap& appearance)
 {
     auto* settings = APPLICATION->settings();
@@ -397,14 +496,16 @@ void AppearanceWidget::syncAppearancePreset()
     if (m_themesOnly)
         return;
 
-    if (m_ui->presetComboBox->count() > builtInPresetCount) {
+    const int last = m_ui->presetComboBox->count() - 1;
+    if (last >= 0 && m_ui->presetComboBox->itemData(last, presetReferenceRole).toInt() >= 0) {
         const auto current = QJsonObject::fromVariantMap(currentAppearance());
         const int selected = m_ui->presetComboBox->currentIndex();
-        if (selected >= builtInPresetCount &&
+        if (selected >= 0 && m_ui->presetComboBox->itemData(selected, presetReferenceRole).toInt() >= 0 &&
             QJsonObject::fromVariantMap(m_ui->presetComboBox->itemData(selected).toMap()) == current)
             return;
-        for (int i = builtInPresetCount; i < m_ui->presetComboBox->count(); ++i) {
-            if (QJsonObject::fromVariantMap(m_ui->presetComboBox->itemData(i).toMap()) == current) {
+        for (int i = 0; i < m_ui->presetComboBox->count(); ++i) {
+            if (m_ui->presetComboBox->itemData(i, presetReferenceRole).toInt() >= 0 &&
+                QJsonObject::fromVariantMap(m_ui->presetComboBox->itemData(i).toMap()) == current) {
                 m_ui->presetComboBox->setCurrentIndex(i);
                 m_ui->applyPresetButton->setEnabled(true);
                 return;
@@ -415,8 +516,11 @@ void AppearanceWidget::syncAppearancePreset()
     auto* settings = APPLICATION->settings();
     const auto fontFamily = m_useSystemFont ? QString() : m_ui->launcherFont->currentFont().family();
     const auto background = m_ui->catPackComboBox->currentData().toString();
-    for (int i = 0; i < qMin(builtInPresetCount, m_ui->presetComboBox->count()); ++i) {
-        const auto& preset = appearancePresets[i];
+    for (int i = 0; i < m_ui->presetComboBox->count(); ++i) {
+        const int reference = m_ui->presetComboBox->itemData(i, presetReferenceRole).toInt();
+        if (reference >= 0)
+            continue;
+        const auto& preset = appearancePresets[-1 - reference];
         const bool sameBackground =
             !*preset.background || (background == QString::fromLatin1(preset.background) && m_ui->enableCatCheckBox->isChecked() &&
                                     settings->get("TheCat").toBool() && m_ui->catOpacitySlider->value() == 100 &&
@@ -447,11 +551,12 @@ void AppearanceWidget::applyAppearancePreset()
     const int selected = m_ui->presetComboBox->currentIndex();
     if (selected < 0)
         return;
-    if (selected >= builtInPresetCount) {
+    const int reference = m_ui->presetComboBox->itemData(selected, presetReferenceRole).toInt();
+    if (reference >= 0) {
         applySavedAppearance(m_ui->presetComboBox->itemData(selected).toMap());
         return;
     }
-    const auto& preset = appearancePresets[selected];
+    const auto& preset = appearancePresets[-1 - reference];
     auto* settings = APPLICATION->settings();
     auto* themeManager = APPLICATION->themeManager();
     const auto themeId = preset.themeId();
