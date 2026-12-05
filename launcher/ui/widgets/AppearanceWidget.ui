@@ -27,6 +27,37 @@
      </property>
      <layout class="QVBoxLayout" name="verticalLayout_2">
       <item>
+       <widget class="QWidget" name="presetsRow" native="true">
+        <layout class="QHBoxLayout" name="presetsLayout">
+         <property name="leftMargin"><number>0</number></property>
+         <property name="topMargin"><number>0</number></property>
+         <property name="rightMargin"><number>0</number></property>
+         <property name="bottomMargin"><number>0</number></property>
+         <item>
+          <widget class="QLabel" name="presetLabel">
+           <property name="text"><string>Appearance Preset:</string></property>
+           <property name="buddy"><cstring>presetComboBox</cstring></property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="presetComboBox">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="applyPresetButton">
+           <property name="text"><string>Apply Preset</string></property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
        <layout class="QGridLayout" name="gridLayout">
         <item row="2" column="3">
          <widget class="QPushButton" name="catPackFolder">
@@ -702,6 +733,8 @@
   </layout>
  </widget>
  <tabstops>
+  <tabstop>presetComboBox</tabstop>
+  <tabstop>applyPresetButton</tabstop>
   <tabstop>widgetStyleComboBox</tabstop>
   <tabstop>widgetStyleFolder</tabstop>
   <tabstop>iconsComboBox</tabstop>

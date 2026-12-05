@@ -362,6 +362,11 @@ void ThemeManager::initializeCatPacks()
             loadFiles(dir);
         }
     }
+
+    QFileInfo crtBackground(QStringLiteral(":/backgrounds/Prismium CRT Cat.png"));
+    if (!m_catPacks.contains(crtBackground.baseName())) {
+        addCatPack(std::make_unique<FileCatPack>(crtBackground));
+    }
 }
 
 void ThemeManager::refresh()

@@ -44,6 +44,8 @@ class AppearanceWidget : public QWidget {
     void retranslateUi();
 
    private:
+    void loadAppearancePresets();
+    void applyAppearancePreset();
     void applyIconTheme(int index);
     void applyWidgetTheme(int index);
     void applyCatTheme(int index);

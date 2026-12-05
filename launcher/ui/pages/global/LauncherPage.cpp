@@ -50,6 +50,7 @@
 #include "BuildConfig.h"
 #include "DesktopServices.h"
 #include "Json.h"
+#include "settings/Setting.h"
 #include "settings/SettingsObject.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
@@ -77,6 +78,8 @@ LauncherPage::LauncherPage(QWidget* parent) : QWidget(parent), ui(new Ui::Launch
     ui->sortingModeGroup->setId(ui->sortByPlaytimeBtn, Sort_Playtime);
 
     loadSettings();
+    connect(APPLICATION->settings()->getSetting("MenuBarInsteadOfToolBar").get(), &Setting::SettingChanged, this,
+            [this](const Setting&, const QVariant& value) { ui->preferMenuBarCheckBox->setChecked(value.toBool()); });
 
     ui->updateSettingsBox->setHidden(!APPLICATION->updater());
 }

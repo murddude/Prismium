@@ -728,6 +728,22 @@ msgid "Launcher Icon:"
 msgstr "Иконка лаунчера:"
 
 msgctxt "AppearanceWidget"
+msgid "Appearance Preset:"
+msgstr "Пресет оформления:"
+
+msgctxt "AppearanceWidget"
+msgid "Apply Preset"
+msgstr "Применить пресет"
+
+msgctxt "AppearanceWidget"
+msgid "Classic"
+msgstr "Классический"
+
+msgctxt "AppearanceWidget"
+msgid "Green Terminal"
+msgstr "Зелёный терминал"
+
+msgctxt "AppearanceWidget"
 msgid "System font"
 msgstr "Системный шрифт"
 
