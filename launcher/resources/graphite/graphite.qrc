@@ -6,10 +6,7 @@
         <file>index.theme</file>
         <file>scalable/about.svg</file>
         <file>scalable/accounts.svg</file>
-        <file>scalable/adoptium.svg</file>
         <file>scalable/appearance.svg</file>
-        <file>scalable/atlauncher.svg</file>
-        <file>scalable/azul.svg</file>
         <file>scalable/bug.svg</file>
         <file>scalable/cat.svg</file>
         <file>scalable/centralmods.svg</file>
@@ -27,11 +24,7 @@
         <file>scalable/environment-variables.svg</file>
         <file>scalable/export.svg</file>
         <file>scalable/externaltools.svg</file>
-        <file>scalable/fabricmc.svg</file>
-        <file>scalable/flame.svg</file>
-        <file>scalable/forge.svg</file>
         <file>scalable/friends.svg</file>
-        <file>scalable/ftb_logo.svg</file>
         <file>scalable/help.svg</file>
         <file>scalable/import.svg</file>
         <file>scalable/instance-settings.svg</file>
@@ -41,24 +34,18 @@
         <file>scalable/launch.svg</file>
         <file>scalable/launcher.svg</file>
         <file>scalable/launcher-search.svg</file>
-        <file>scalable/liteloader.svg</file>
         <file>scalable/loadermods.svg</file>
         <file>scalable/log.svg</file>
         <file>scalable/matrix.svg</file>
         <file>scalable/minecraft.svg</file>
-        <file>scalable/modrinth.svg</file>
-        <file>scalable/mojang.svg</file>
-        <file>scalable/neoforged.svg</file>
         <file>scalable/new.svg</file>
         <file>scalable/news.svg</file>
         <file>scalable/noaccount.svg</file>
         <file>scalable/notes.svg</file>
-        <file>scalable/openj9_hex_custom.svg</file>
         <file>scalable/packages.svg</file>
         <file>scalable/patreon.svg</file>
         <file>scalable/portal.svg</file>
         <file>scalable/proxy.svg</file>
-        <file>scalable/quiltmc.svg</file>
         <file>scalable/reddit-alien.svg</file>
         <file>scalable/refresh.svg</file>
         <file>scalable/rename.svg</file>
@@ -78,12 +65,10 @@
         <file>scalable/status-yellow.svg</file>
         <file>scalable/stop.svg</file>
         <file>scalable/tag.svg</file>
-        <file>scalable/technic.svg</file>
         <file>scalable/unknown_server.svg</file>
         <file>scalable/viewfolder.svg</file>
         <file>scalable/worlds.svg</file>
         <file alias="scalable/application-exit.svg">scalable/export.svg</file>
-        <file alias="scalable/atlauncher-placeholder.svg">scalable/atlauncher.svg</file>
         <file alias="scalable/dialog-error.svg">scalable/status-bad.svg</file>
         <file alias="scalable/dialog-information.svg">scalable/about.svg</file>
         <file alias="scalable/dialog-question.svg">scalable/help.svg</file>
