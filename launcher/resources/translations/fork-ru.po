@@ -724,6 +724,10 @@ msgid "Launcher font"
 msgstr "Шрифт лаунчера"
 
 msgctxt "AppearanceWidget"
+msgid "Launcher Icon:"
+msgstr "Иконка лаунчера:"
+
+msgctxt "AppearanceWidget"
 msgid "System font"
 msgstr "Системный шрифт"
 

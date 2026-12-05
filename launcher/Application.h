@@ -119,7 +119,8 @@ class Application : public QApplication {
 
     SettingsObject* settings() const { return m_settings.get(); }
 
-    static QIcon logo();
+    QIcon logo() const;
+    static QIcon logoForId(const QString& id);
 
     ThemeManager* themeManager() { return m_themeManager.get(); }
 
@@ -229,6 +230,7 @@ class Application : public QApplication {
     void controllerFinished();
 
    private:
+    static void updateLauncherShortcutIcon(const QIcon& icon);
     static bool handleDataMigration(const QString& currentData, const QString& oldData, const QString& name, const QString& configFile);
     bool createSetupWizard();
     void performMainStartupAction();

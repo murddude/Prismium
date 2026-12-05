@@ -1,5 +1,10 @@
 <RCC>
     <qresource prefix="/fork-appearance">
+        <file alias="logos/lime.png">../../program_info/org.prismlauncher.PrismLauncher_256.png</file>
+        <file alias="logos/mint.png">../../program_info/prismium-mint.png</file>
+        <file alias="logos/copper.png">../../program_info/prismium-copper.png</file>
+        <file alias="logos/cobalt.png">../../program_info/prismium-cobalt.png</file>
+        <file alias="logos/original.svg">../../program_info/prismlauncher-original.svg</file>
         <file alias="iconthemes/Ore UI/16x16/about.png">../../extras/ore-ui/16x16/about.png</file>
         <file alias="iconthemes/Ore UI/16x16/accounts.png">../../extras/ore-ui/16x16/accounts.png</file>
         <file alias="iconthemes/Ore UI/16x16/bug.png">../../extras/ore-ui/16x16/bug.png</file>

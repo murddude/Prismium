@@ -2,7 +2,7 @@
 !include "MUI2.nsh"
 
 Name "Prismium"
-OutFile "PrismLauncher-Fork-Windows11-x64.exe"
+OutFile "Prismium-Windows11-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\PrismLauncherFork"
 RequestExecutionLevel user
 Unicode true
@@ -18,6 +18,11 @@ SetCompressor /SOLID lzma
 
 Section
     SetOutPath "$INSTDIR"
-    File /r "portable\*"
-    CreateShortcut "$SMPROGRAMS\Prismium.lnk" "$INSTDIR\prismlauncher.exe"
+    File /r /x icons /x themes /x fonts "portable\*"
+    SetOverwrite off
+    File /nonfatal /r "portable\icons"
+    File /nonfatal /r "portable\themes"
+    File /nonfatal /r "portable\fonts"
+    File /oname=launcher-icon.ico "program_info\prismlauncher.ico"
+    CreateShortcut "$SMPROGRAMS\Prismium.lnk" "$INSTDIR\prismlauncher.exe" "" "$INSTDIR\launcher-icon.ico"
 SectionEnd

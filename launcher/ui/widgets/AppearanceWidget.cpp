@@ -75,6 +75,18 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
 {
     m_ui->setupUi(this);
 
+    auto* logoPicker = m_ui->launcherLogoComboBox;
+    logoPicker->addItem(Application::logoForId("lime"), "Prismium Lime", "lime");
+    logoPicker->addItem(Application::logoForId("mint"), "Prismium Mint", "mint");
+    logoPicker->addItem(Application::logoForId("copper"), "Prismium Copper", "copper");
+    logoPicker->addItem(Application::logoForId("cobalt"), "Prismium Cobalt", "cobalt");
+    logoPicker->addItem(Application::logoForId("original"), "Prism Launcher", "original");
+    const int selectedLogo = logoPicker->findData(APPLICATION->settings()->get("LauncherLogo"));
+    logoPicker->setCurrentIndex(qMax(0, selectedLogo));
+    connect(logoPicker, &QComboBox::activated, this, [logoPicker] {
+        APPLICATION->settings()->set("LauncherLogo", logoPicker->currentData());
+    });
+
     connect(m_ui->enableCatCheckBox, &QCheckBox::toggled, m_ui->catSettingsBox, &QWidget::setEnabled);
 
     m_ui->catPreview->setGraphicsEffect(new QGraphicsOpacityEffect(this));

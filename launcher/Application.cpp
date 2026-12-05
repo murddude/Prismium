@@ -91,7 +91,9 @@
 #include <mutex>
 
 #include <QAccessible>
+#include <QBuffer>
 #include <QCommandLineParser>
+#include <QCryptographicHash>
 #include <QDebug>
 #include <QDir>
 #include <QDirListing>
@@ -103,6 +105,7 @@
 #include <QLibraryInfo>
 #include <QList>
 #include <QNetworkAccessManager>
+#include <QSaveFile>
 #include <QStringList>
 #include <QStringLiteral>
 #include <QStyle>
@@ -169,6 +172,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#include <shellapi.h>
 #endif
 
 #include "console/Console.h"
@@ -694,7 +698,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Theming
         m_settings->registerSetting("IconTheme", QStringLiteral("Ore UI"));
-        m_settings->registerSetting("ApplicationTheme", QStringLiteral("Kanagawa"));
+        m_settings->registerSetting("ApplicationTheme", QStringLiteral("Prismium Lime"));
+        m_settings->registerSetting("LauncherLogo", QStringLiteral("lime"));
         m_settings->registerSetting("BackgroundCat", defaultBackground);
 
         // Remembered state
@@ -1282,6 +1287,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         installEventFilter(new ToolTipFilter);
     }
 
+    const auto applyLogo = [this] {
+        const auto icon = logo();
+        QApplication::setWindowIcon(icon);
+        updateLauncherShortcutIcon(icon);
+    };
+    connect(settings()->getSetting("LauncherLogo").get(), &Setting::SettingChanged, this, applyLogo);
+    applyLogo();
+
     m_systemUiFont = QApplication::font();
     LauncherFonts::loadFolder();
     LauncherFonts::load(settings()->get("LauncherFontFile").toString());
@@ -1612,9 +1625,89 @@ JavaInstallList* Application::javalist()
     return m_javalist.get();
 }
 
-QIcon Application::logo()
+QIcon Application::logo() const
 {
-    return QIcon(":/" + BuildConfig.LAUNCHER_SVGFILENAME);
+    return logoForId(settings()->get("LauncherLogo").toString());
+}
+
+QIcon Application::logoForId(const QString& id)
+{
+    const auto path = QStringLiteral(":/fork-appearance/logos/") + id + (id == "original" ? ".svg" : ".png");
+    if (QFile::exists(path))
+        return QIcon(path);
+    return QIcon(QStringLiteral(":/fork-appearance/logos/lime.png"));
+}
+
+void Application::updateLauncherShortcutIcon(const QIcon& icon)
+{
+#if defined(Q_OS_LINUX)
+    const QDir dataDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
+    const auto executable = QFileInfo(applicationFilePath()).canonicalFilePath();
+    const QStringList desktopIds{ "prism-launcher-fork.desktop", BuildConfig.LAUNCHER_APPID + ".desktop", "prism_launcher.desktop" };
+    QString iconPath;
+    for (const auto& desktopId : desktopIds) {
+        const auto desktopPath = dataDir.filePath("applications/" + desktopId);
+        QFile desktopFile(desktopPath);
+        if (!desktopFile.open(QIODevice::ReadOnly))
+            continue;
+        auto lines = QString::fromUtf8(desktopFile.readAll()).split('\n');
+        desktopFile.close();
+        // Only change user shortcuts that identify this executable.
+        const auto tryExec = std::find_if(lines.cbegin(), lines.cend(), [](const QString& line) { return line.startsWith("TryExec="); });
+        if (executable.isEmpty() || tryExec == lines.cend() || QFileInfo(tryExec->mid(8).trimmed()).canonicalFilePath() != executable)
+            continue;
+        auto iconLine = std::find_if(lines.begin(), lines.end(), [](const QString& line) { return line.startsWith("Icon="); });
+        if (iconLine == lines.end())
+            continue;
+
+        if (iconPath.isEmpty()) {
+            QByteArray png;
+            QBuffer buffer(&png);
+            if (!buffer.open(QIODevice::WriteOnly) || !icon.pixmap(256, 256).save(&buffer, "PNG"))
+                return;
+            const auto digest = QCryptographicHash::hash(png, QCryptographicHash::Sha256).toHex().left(16);
+            const auto folder = QStringLiteral("icons/hicolor/256x256/apps");
+            if (!dataDir.mkpath(folder))
+                return;
+            iconPath = dataDir.filePath(folder + "/prismium-fork-" + QString::fromLatin1(digest) + ".png");
+            if (!QFileInfo::exists(iconPath)) {
+                QSaveFile iconFile(iconPath);
+                if (!iconFile.open(QIODevice::WriteOnly) || iconFile.write(png) != png.size() || !iconFile.commit())
+                    return;
+            }
+        }
+        const auto newIconLine = QStringLiteral("Icon=") + iconPath;
+        if (*iconLine == newIconLine)
+            continue;
+        *iconLine = newIconLine;
+        const auto updated = lines.join('\n').toUtf8();
+        QSaveFile result(desktopPath);
+        if (!result.open(QIODevice::WriteOnly) || result.write(updated) != updated.size() || !result.commit())
+            qWarning() << "Could not update launcher shortcut icon:" << desktopPath;
+    }
+#elif defined(Q_OS_WIN)
+    const auto iconPath = FS::PathCombine(applicationDirPath(), "launcher-icon.ico");
+    // The Windows installer creates this icon file and points its Start menu shortcut at it.
+    QFile current(iconPath);
+    if (!current.open(QIODevice::ReadOnly))
+        return;
+    const auto previous = current.readAll();
+    current.close();
+    QByteArray ico;
+    QBuffer buffer(&ico);
+    if (!buffer.open(QIODevice::WriteOnly) || !icon.pixmap(128, 128).save(&buffer, "ICO") || ico == previous)
+        return;
+    QSaveFile result(iconPath);
+    if (!result.open(QIODevice::WriteOnly) || result.write(ico) != ico.size() || !result.commit()) {
+        qWarning() << "Could not update launcher shortcut icon:" << iconPath;
+        return;
+    }
+    const QDir programs(QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation));
+    const auto shortcut = QDir::toNativeSeparators(programs.filePath("Prismium.lnk")).toStdWString();
+    SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW, shortcut.c_str(), nullptr);
+#else
+    Q_UNUSED(icon);
+#endif
 }
 
 bool Application::openJsonEditor(const QString& filename)

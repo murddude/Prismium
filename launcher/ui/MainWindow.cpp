@@ -227,7 +227,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(closeSearch, &QShortcut::activated, this, [this] { m_cardSearchButton->setChecked(false); });
     connect(m_downloads, &DownloadMenu::activityChanged, this, [this] { updatesAllowedChanged(APPLICATION->updatesAreAllowed()); });
 
-    setWindowIcon(APPLICATION->logo());
     setWindowTitle(APPLICATION->applicationDisplayName());
 #ifndef QT_NO_ACCESSIBILITY
     setAccessibleName(BuildConfig.LAUNCHER_DISPLAYNAME);

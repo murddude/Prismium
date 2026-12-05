@@ -67,6 +67,24 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item README.md, LICENSE, COPYING.md -Destination portable
 
+      - name: Add appearance assets for the private Windows build
+        if: ${{ github.event.repository.private }}
+        shell: pwsh
+        run: |
+          Copy-Item extras/windows-appearance/* -Destination portable -Recurse -Force
+          $font = 'portable/fonts/MinecraftSeven.ttf'
+          New-Item -Path (Split-Path $font) -ItemType Directory -Force | Out-Null
+          Invoke-WebRequest -Uri 'https://resources.download.minecraft.net/3d/3d009535ec7860c29603cd66cdb4db5c8b4aefd2' -OutFile $font
+          if ((Get-FileHash $font -Algorithm SHA256).Hash -ne 'f60dbf1c4281c8bb6c31364391bd0029e2d066474c44b47a542b90cf0b719ee7') {
+            throw 'Unexpected Minecraft Seven font checksum'
+          }
+          foreach ($asset in (Get-ChildItem extras/windows-appearance -Recurse -File)) {
+            $relative = [IO.Path]::GetRelativePath((Resolve-Path extras/windows-appearance).Path, $asset.FullName)
+            if (-not (Test-Path (Join-Path portable $relative) -PathType Leaf)) {
+              throw "Missing appearance asset: $relative"
+            }
+          }
+
       - name: Verify Windows package
         shell: pwsh
         run: |
@@ -75,8 +93,10 @@ jobs:
               throw "Missing packaged file: $file"
             }
           }
-          if (-not (Get-ChildItem portable -Recurse -File -Filter qwindows.dll)) {
-            throw 'Missing Qt Windows platform plugin'
+          foreach ($plugin in 'qwindows.dll', 'qico.dll') {
+            if (-not (Get-ChildItem portable -Recurse -File -Filter $plugin)) {
+              throw "Missing Qt plugin: $plugin"
+            }
           }
           $reader = [IO.BinaryReader]::new([IO.File]::OpenRead((Resolve-Path portable/prismlauncher.exe).Path))
           try {
@@ -93,7 +113,7 @@ jobs:
       - name: Upload Windows x64 portable ZIP
         uses: actions/upload-artifact@v7
         with:
-          name: Prism-Launcher-Fork-Windows-x64-Portable
+          name: Prismium-Windows-x64-Portable
           path: portable/
           if-no-files-found: error
 
@@ -107,14 +127,32 @@ jobs:
           }
           makensis -NOCD program_info/fork-windows-portable.nsi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $setup = 'PrismLauncher-Fork-Windows11-x64.exe'
+          $setup = 'Prismium-Windows11-x64.exe'
           if (-not (Test-Path $setup -PathType Leaf)) {
             throw "Missing installer: $setup"
+          }
+
+      - name: Verify the Windows 11 installer
+        shell: pwsh
+        env:
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'Prismium-install-check'
+          $installer = Start-Process -FilePath (Resolve-Path './Prismium-Windows11-x64.exe').Path -ArgumentList "/S /D=$dest" -Wait -PassThru
+          if ($installer.ExitCode -ne 0) { exit $installer.ExitCode }
+          $files = @('prismlauncher.exe', 'launcher-icon.ico', 'portable.txt')
+          if ($env:PRIVATE_REPOSITORY -eq 'true') {
+            $files += 'fonts/MinecraftSeven.ttf', 'themes/Nord/theme.json', 'icons/FTBAcademyIcon.png'
+          }
+          foreach ($file in $files) {
+            if (-not (Test-Path (Join-Path $dest $file) -PathType Leaf)) {
+              throw "Missing installed file: $file"
+            }
           }
 
       - name: Upload Windows 11 x64 EXE
         uses: actions/upload-artifact@v7
         with:
-          name: Prism-Launcher-Fork-Windows11-x64-EXE
-          path: PrismLauncher-Fork-Windows11-x64.exe
+          name: Prismium-Windows11-x64-EXE
+          path: Prismium-Windows11-x64.exe
           if-no-files-found: error
