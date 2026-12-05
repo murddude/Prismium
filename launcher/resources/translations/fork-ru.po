@@ -744,6 +744,10 @@ msgid "Custom Appearance"
 msgstr "Своё оформление"
 
 msgctxt "AppearanceWidget"
+msgid "Copper Attic"
+msgstr "Медный чердак"
+
+msgctxt "AppearanceWidget"
 msgid "System font"
 msgstr "Системный шрифт"
 

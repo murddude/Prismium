@@ -81,6 +81,7 @@ constexpr AppearancePreset appearancePresets[]{
     { QT_TRANSLATE_NOOP("AppearanceWidget", "Classic"), "Windows", "multimc", "original", "Iosevka Nerd Font", "", true,
       ":/icons/multimc/22x22/settings.png" },
     { "Prismium", "Prismium Lime", "Ore UI", "lime", "Minecraft", "kitteh", false },
+    { QT_TRANSLATE_NOOP("AppearanceWidget", "Copper Attic"), "Prismium Copper", "graphite", "copper", "Noto Serif", "rory", false },
 };
 
 QIcon iconThemePreview(const IconTheme& theme)
