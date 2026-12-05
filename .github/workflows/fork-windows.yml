@@ -80,3 +80,25 @@ jobs:
           name: Prism-Launcher-Fork-Windows-x64-Portable
           path: portable/
           if-no-files-found: error
+
+      - name: Create Windows 11 x64 self-extracting EXE
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $env:Path += ";${env:ProgramFiles(x86)}\NSIS"
+          }
+          makensis -NOCD program_info/fork-windows-portable.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = 'PrismLauncher-Fork-Windows11-x64.exe'
+          if (-not (Test-Path $setup -PathType Leaf)) {
+            throw "Missing installer: $setup"
+          }
+
+      - name: Upload Windows 11 x64 EXE
+        uses: actions/upload-artifact@v7
+        with:
+          name: Prism-Launcher-Fork-Windows11-x64-EXE
+          path: PrismLauncher-Fork-Windows11-x64.exe
+          if-no-files-found: error

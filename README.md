@@ -48,9 +48,12 @@ cmake --install build
 
 ## Пробная сборка для Windows 11 x64
 
-После загрузки репозитория на GitHub откройте **Actions → Fork Windows x64 → Run workflow**. Сборка также запускается при отправке тега `fork-v0.1.1-windows-preview`. Workflow собирает проект на Windows, запускает тесты и загружает артефакт `Prism-Launcher-Fork-Windows-x64-Portable`.
+После загрузки репозитория на GitHub откройте **Actions → Fork Windows x64 → Run workflow**. Сборка запускается также для тегов `fork-v*-windows-preview`. Workflow собирает проект на Windows, запускает тесты и загружает два артефакта.
 
-Распакуйте ZIP в отдельную папку и откройте `prismlauncher.exe`. Файл `portable.txt` сохраняет данные и сборки в этой папке. При отсутствии библиотек среды выполнения установите [Microsoft Visual C++ Redistributable x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/). Пакет не подписан. Автоматическая установка Horizon рассчитана на Linux x86_64.
+- **EXE.** Скачайте `Prism-Launcher-Fork-Windows11-x64-EXE` и запустите `PrismLauncher-Fork-Windows11-x64.exe` из скачанного архива. Он распакует лаунчер в выбранную папку и добавит ярлык в меню «Пуск». По умолчанию используется `%LOCALAPPDATA%\Programs\PrismLauncherFork`.
+- **ZIP.** Скачайте `Prism-Launcher-Fork-Windows-x64-Portable`, распакуйте в отдельную папку и запустите `prismlauncher.exe`.
+
+Файл `portable.txt` сохраняет данные и сборки в выбранной папке. При отсутствии библиотек среды выполнения установите [Microsoft Visual C++ Redistributable x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/). Пакеты не подписаны. Автоматическая установка Horizon рассчитана на Linux x86_64.
 
 ## Лицензия и авторы
 
