@@ -24,6 +24,31 @@
 
 namespace {
 constexpr auto downloadProperty = "downloadInProgress";
+constexpr int downloadStatusRole = Qt::UserRole;
+enum class DownloadStatus { Waiting, InProgress, Cancelled, Completed, Failed };
+
+QString downloadStatusText(DownloadStatus status)
+{
+    switch (status) {
+        case DownloadStatus::Waiting:
+            return DownloadMenu::tr("Waiting…");
+        case DownloadStatus::InProgress:
+            return DownloadMenu::tr("In progress");
+        case DownloadStatus::Cancelled:
+            return DownloadMenu::tr("Cancelled");
+        case DownloadStatus::Completed:
+            return DownloadMenu::tr("Completed");
+        case DownloadStatus::Failed:
+            return DownloadMenu::tr("Failed");
+    }
+    return {};
+}
+
+void setDownloadStatus(QTreeWidgetItem* item, DownloadStatus status)
+{
+    item->setData(1, downloadStatusRole, static_cast<int>(status));
+    item->setText(1, downloadStatusText(status));
+}
 
 QString percentage(qint64 current, qint64 total)
 {
@@ -132,6 +157,12 @@ void DownloadMenu::retranslate()
     m_details->setVisible(hasEntries);
     m_cancel->setText(tr("Cancel download"));
     m_retry->setText(tr("Resume download"));
+    for (int i = 0; i < m_list->topLevelItemCount(); ++i) {
+        auto* item = m_list->topLevelItem(i);
+        const auto status = item->data(1, downloadStatusRole);
+        if (status.isValid())
+            item->setText(1, downloadStatusText(static_cast<DownloadStatus>(status.toInt())));
+    }
     m_cancel->setVisible(hasEntries);
     updateButtons();
     if (layoutChanged && m_popup->isVisible()) {
@@ -288,19 +319,25 @@ void DownloadMenu::add(Task* task, const QString& title, BaseInstance* instance,
     auto* item = new QTreeWidgetItem();
     item->setText(0, title);
     item->setToolTip(0, title);
-    item->setText(1, task->isRunning() ? tr("In progress") : tr("Waiting…"));
+    setDownloadStatus(item, task->isRunning() ? DownloadStatus::InProgress : DownloadStatus::Waiting);
     m_list->insertTopLevelItem(0, item);
     m_active.insert(task, { item, {}, {} });
     retranslate();
     emit activityChanged();
 
     connect(task, &Task::started, this, [this, item] {
-        item->setText(1, tr("In progress"));
+        setDownloadStatus(item, DownloadStatus::InProgress);
         updateButtons();
     });
     connect(task, &Task::abortStatusChanged, this, &DownloadMenu::updateButtons);
-    connect(task, &Task::progress, this,
-            [this, item](qint64 current, qint64 total) { item->setText(1, total > 0 ? percentage(current, total) : tr("In progress")); });
+    connect(task, &Task::progress, this, [item](qint64 current, qint64 total) {
+        if (total > 0) {
+            item->setData(1, downloadStatusRole, {});
+            item->setText(1, percentage(current, total));
+        } else {
+            setDownloadStatus(item, DownloadStatus::InProgress);
+        }
+    });
 
     auto* status = new QTreeWidgetItem(item);
     const auto updateStatus = [task, status] {
@@ -347,7 +384,7 @@ void DownloadMenu::add(Task* task, const QString& title, BaseInstance* instance,
             if (selectedDownload() == item)
                 m_list->setCurrentItem(item);
             delete status;
-            item->setText(1, tr("Cancelled"));
+            setDownloadStatus(item, DownloadStatus::Cancelled);
             rememberDownload(item, retry);
         } else {
             delete item;
@@ -365,9 +402,9 @@ void DownloadMenu::add(Task* task, const QString& title, BaseInstance* instance,
                     m_list->setCurrentItem(item);
                 delete status;
                 const auto state = task->getState();
-                item->setText(1, task->wasSuccessful()                 ? tr("Completed")
-                                 : state == Task::State::AbortedByUser ? tr("Cancelled")
-                                                                       : tr("Failed"));
+                setDownloadStatus(item, task->wasSuccessful()                 ? DownloadStatus::Completed
+                                        : state == Task::State::AbortedByUser ? DownloadStatus::Cancelled
+                                                                              : DownloadStatus::Failed);
                 QStringList messages = task->warnings();
                 if (!task->failReason().isEmpty())
                     messages.prepend(task->failReason());

@@ -647,9 +647,12 @@ QMenu* MainWindow::createPopupMenu()
 }
 void MainWindow::restoreInstanceToolbarSide()
 {
-    const bool hidden = ui->instanceToolBar->isHidden();
     const bool right = APPLICATION->settings()->get("InstanceToolbarSide").toString() == "Right";
-    addToolBar(right ? Qt::RightToolBarArea : Qt::LeftToolBarArea, ui->instanceToolBar);
+    const auto area = right ? Qt::RightToolBarArea : Qt::LeftToolBarArea;
+    if (toolBarArea(ui->instanceToolBar) == area)
+        return;
+    const bool hidden = ui->instanceToolBar->isHidden();
+    addToolBar(area, ui->instanceToolBar);
     ui->instanceToolBar->setHidden(hidden);
 }
 
@@ -1633,6 +1636,8 @@ void MainWindow::globalSettingsClosed()
     proxymodel->invalidate();
     proxymodel->sort(0);
     updateMainToolBar();
+    restoreInstanceToolbarSide();
+    ui->actionToggleStatusBar->setChecked(APPLICATION->settings()->get("StatusBarVisible").toBool());
     updateLaunchButton();
     updateThemeMenu();
     updateStatusCenter();

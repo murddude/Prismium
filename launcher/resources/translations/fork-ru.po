@@ -748,6 +748,14 @@ msgid "Copper Attic"
 msgstr "Медный чердак"
 
 msgctxt "AppearanceWidget"
+msgid "Original"
+msgstr "Оригинал"
+
+msgctxt "Java::InstallDialog"
+msgid "Java download failed: %1"
+msgstr "Не удалось загрузить Java: %1"
+
+msgctxt "AppearanceWidget"
 msgid "System font"
 msgstr "Системный шрифт"
 

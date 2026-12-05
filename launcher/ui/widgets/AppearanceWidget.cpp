@@ -52,6 +52,14 @@
 #include "settings/SettingsObject.h"
 
 namespace {
+struct PresetLayout {
+    const char* toolbarSide;
+    const char* instanceView;
+    bool showInstanceDetails;
+    bool showPlayTime;
+    bool showStatusBar;
+};
+
 struct AppearancePreset {
     const char* name;
     const char* theme;
@@ -61,6 +69,7 @@ struct AppearancePreset {
     const char* background;
     bool menuBar;
     const char* previewPath = nullptr;
+    const PresetLayout* layout = nullptr;
 
     QString themeId() const
     {
@@ -77,11 +86,13 @@ struct AppearancePreset {
     }
 };
 
+constexpr PresetLayout originalLayout{ "Right", "Grouped", false, false, false };
 constexpr AppearancePreset appearancePresets[]{
     { QT_TRANSLATE_NOOP("AppearanceWidget", "Classic"), "Windows", "multimc", "original", "Iosevka Nerd Font", "", true,
       ":/icons/multimc/22x22/settings.png" },
     { "Prismium", "Prismium Lime", "Ore UI", "lime", "Minecraft", "kitteh", false },
     { QT_TRANSLATE_NOOP("AppearanceWidget", "Copper Attic"), "Prismium Copper", "graphite", "copper", "Noto Serif", "rory", false },
+    { QT_TRANSLATE_NOOP("AppearanceWidget", "Original"), "dark", "pe_colored", "original", "", "kitteh", false, nullptr, &originalLayout },
 };
 
 QIcon iconThemePreview(const IconTheme& theme)
@@ -181,6 +192,9 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->catOpacitySlider, &QAbstractSlider::valueChanged, this, &AppearanceWidget::syncAppearancePreset);
     connect(m_ui->catFitComboBox, &QComboBox::currentIndexChanged, this, &AppearanceWidget::syncAppearancePreset);
     connect(m_ui->showInstanceGroupBackground, &QCheckBox::toggled, this, &AppearanceWidget::syncAppearancePreset);
+    connect(m_ui->instanceViewMode, &QComboBox::currentIndexChanged, this, &AppearanceWidget::syncAppearancePreset);
+    connect(m_ui->showInstanceDetails, &QCheckBox::toggled, this, &AppearanceWidget::syncAppearancePreset);
+    connect(m_ui->showInstanceToolbarPlayTime, &QCheckBox::toggled, this, &AppearanceWidget::syncAppearancePreset);
 }
 
 AppearanceWidget::~AppearanceWidget()
@@ -243,6 +257,7 @@ void AppearanceWidget::loadSettings()
 void AppearanceWidget::retranslateUi()
 {
     m_ui->retranslateUi(this);
+    loadThemeSettings();
     if (!m_themesOnly)
         loadAppearancePresets();
 }
@@ -272,7 +287,14 @@ void AppearanceWidget::syncAppearancePreset()
             !*preset.background || (background == QString::fromLatin1(preset.background) && m_ui->enableCatCheckBox->isChecked() &&
                                     settings->get("TheCat").toBool() && m_ui->catOpacitySlider->value() == 100 &&
                                     m_ui->catFitComboBox->currentIndex() == 0);
-        if (sameBackground && m_ui->widgetStyleComboBox->currentData().toString() == preset.themeId() &&
+        const auto* presetLayout = preset.layout;
+        const bool sameLayout =
+            !presetLayout || (settings->get("InstanceToolbarSide").toString() == QString::fromLatin1(presetLayout->toolbarSide) &&
+                              m_ui->instanceViewMode->currentIndex() == (QString::fromLatin1(presetLayout->instanceView) == "Floating" ? 1 : 0) &&
+                              m_ui->showInstanceDetails->isChecked() == presetLayout->showInstanceDetails &&
+                              m_ui->showInstanceToolbarPlayTime->isChecked() == presetLayout->showPlayTime &&
+                              settings->get("StatusBarVisible").toBool() == presetLayout->showStatusBar);
+        if (sameBackground && sameLayout && m_ui->widgetStyleComboBox->currentData().toString() == preset.themeId() &&
             m_ui->iconsComboBox->currentData().toString() == QString::fromLatin1(preset.icons) &&
             m_ui->launcherLogoComboBox->currentData().toString() == QString::fromLatin1(preset.logo) &&
             fontFamily == preset.availableFont() && settings->get("MenuBarInsteadOfToolBar").toBool() == preset.menuBar &&
@@ -305,6 +327,18 @@ void AppearanceWidget::applyAppearancePreset()
     settings->set("MenuBarInsteadOfToolBar", preset.menuBar);
     settings->set("ShowInstanceGroupBackground", preset.menuBar);
     settings->set("LauncherFont", fontFamily);
+
+    if (const auto* presetLayout = preset.layout) {
+        const auto instanceView = QString::fromLatin1(presetLayout->instanceView);
+        settings->set("InstanceToolbarSide", QString::fromLatin1(presetLayout->toolbarSide));
+        settings->set("InstanceViewMode", instanceView);
+        settings->set("ShowInstanceDetails", presetLayout->showInstanceDetails);
+        settings->set("ShowInstanceToolbarPlayTime", presetLayout->showPlayTime);
+        settings->set("StatusBarVisible", presetLayout->showStatusBar);
+        m_ui->instanceViewMode->setCurrentIndex(instanceView == "Floating" ? 1 : 0);
+        m_ui->showInstanceDetails->setChecked(presetLayout->showInstanceDetails);
+        m_ui->showInstanceToolbarPlayTime->setChecked(presetLayout->showPlayTime);
+    }
 
     const auto background = QString::fromLatin1(preset.background);
     const int backgroundIndex = m_ui->catPackComboBox->findData(background);

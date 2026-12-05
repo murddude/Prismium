@@ -399,7 +399,7 @@ void InstallDialog::done(int result)
     auto task = makeInstallTask(*meta, path);
     const auto deletePath = [path] { FS::deletePath(path); };
     connect(task.get(), &Task::failed, this, [this, deletePath](const QString& reason) {
-        CustomMessageBox::selectable(this, tr("Error"), QString("Java download failed: %1").arg(reason), QMessageBox::Warning)->show();
+        CustomMessageBox::selectable(this, tr("Error"), tr("Java download failed: %1").arg(reason), QMessageBox::Warning)->show();
         deletePath();
     });
     connect(task.get(), &Task::aborted, this, deletePath);

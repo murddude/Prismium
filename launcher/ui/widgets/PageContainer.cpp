@@ -256,6 +256,8 @@ void PageContainer::retranslate()
     }
     if (m_currentPage) {
         m_header->setText(m_currentPage->displayName());
+    } else if (m_search && !m_search->text().trimmed().isEmpty() && m_proxyModel->rowCount() == 0) {
+        m_header->setText(tr("No matching settings"));
     }
 
     for (auto* page : m_model->pages()) {
