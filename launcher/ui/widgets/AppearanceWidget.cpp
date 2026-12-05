@@ -38,7 +38,9 @@
 #include "ui_AppearanceWidget.h"
 
 #include <DesktopServices.h>
+#include <QFile>
 #include <QGraphicsOpacityEffect>
+#include <QSettings>
 #include "LauncherFonts.h"
 #include "BuildConfig.h"
 #include "ui/themes/ITheme.h"
@@ -46,6 +48,27 @@
 
 #include <Application.h>
 #include "settings/SettingsObject.h"
+
+namespace {
+QIcon iconThemePreview(const IconTheme& theme)
+{
+    const QDir root(theme.path());
+    QSettings index(root.filePath("index.theme"), QSettings::IniFormat);
+    index.beginGroup("Icon Theme");
+    auto directories = index.value("Directories").toStringList();
+    directories.append(index.value("ScaledDirectories").toStringList());
+
+    QIcon icon;
+    for (const auto* extension : { ".svg", ".png", ".xpm" }) {
+        for (const auto& directory : directories) {
+            const auto path = root.filePath(directory + "/settings" + extension);
+            if (QFile::exists(path))
+                icon.addFile(path);
+        }
+    }
+    return icon.isNull() ? QIcon(":/icons/multimc/22x22/settings.png") : icon;
+}
+}  // namespace
 
 AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     : QWidget(parent), m_ui(new Ui::AppearanceWidget), m_themesOnly(themesOnly)
@@ -216,8 +239,7 @@ void AppearanceWidget::loadThemeSettings()
     for (int i = 0; i < iconThemes.count(); ++i) {
         const IconTheme* theme = iconThemes[i];
 
-        QIcon iconForComboBox = QIcon(theme->path() + "/scalable/settings");
-        m_ui->iconsComboBox->addItem(iconForComboBox, theme->name(), theme->id());
+        m_ui->iconsComboBox->addItem(iconThemePreview(*theme), theme->name(), theme->id());
 
         if (currentIconTheme == theme->id())
             m_ui->iconsComboBox->setCurrentIndex(i);
