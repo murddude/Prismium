@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-3.0-only
 !include "MUI2.nsh"
 
-Name "Prism Launcher Fork"
+Name "Prismium"
 OutFile "PrismLauncher-Fork-Windows11-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\PrismLauncherFork"
 RequestExecutionLevel user
@@ -19,5 +19,5 @@ SetCompressor /SOLID lzma
 Section
     SetOutPath "$INSTDIR"
     File /r "portable\*"
-    CreateShortcut "$SMPROGRAMS\Prism Launcher Fork.lnk" "$INSTDIR\prismlauncher.exe"
+    CreateShortcut "$SMPROGRAMS\Prismium.lnk" "$INSTDIR\prismlauncher.exe"
 SectionEnd

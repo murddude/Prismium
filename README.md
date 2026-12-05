@@ -1,4 +1,4 @@
-# Prism Launcher Fork 0.1.1
+# Prismium
 
 Независимый форк [Prism Launcher](https://github.com/PrismLauncher/PrismLauncher) на базе ветки Prism Launcher 12.x. Первый релиз исходников рассчитан на Linux x86_64. Форк не связан с командой Prism Launcher.
 
