@@ -103,6 +103,8 @@ constexpr AppearancePreset appearancePresets[]{
     { QT_TRANSLATE_NOOP("AppearanceWidget", "Original"), "dark", "pe_colored", "original", "", "kitteh", false, nullptr, &rightGroupedLayout },
     { QT_TRANSLATE_NOOP("AppearanceWidget", "Night"), "Kanagawa", "flat_white", "lime", "Open Sans ExtraBold", "kitteh", false,
       ":/icons/flat_white/scalable/cat.svg", &rightGroupedLayout },
+    { QT_TRANSLATE_NOOP("AppearanceWidget", "Cute"), "Prismium Pink", "pink", "original", "", "teawie", false,
+      ":/icons/pink/scalable/cat.svg" },
 };
 constexpr int builtInPresetCount = std::size(appearancePresets);
 

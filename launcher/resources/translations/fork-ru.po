@@ -749,7 +749,11 @@ msgstr "Оригинал"
 
 msgctxt "AppearanceWidget"
 msgid "Night"
-msgstr "Ночная"
+msgstr "Ночной"
+
+msgctxt "AppearanceWidget"
+msgid "Cute"
+msgstr "Милый"
 
 msgctxt "AppearanceWidget"
 msgid "Save as Preset…"

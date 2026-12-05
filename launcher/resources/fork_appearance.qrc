@@ -210,5 +210,7 @@
         <file alias="themes/Prismium Lime/themeStyle.css">../../extras/prismium-themes/themeStyle.css</file>
         <file alias="themes/Prismium Cobalt/theme.json">../../extras/prismium-themes/cobalt/theme.json</file>
         <file alias="themes/Prismium Cobalt/themeStyle.css">../../extras/prismium-themes/themeStyle.css</file>
+        <file alias="themes/Prismium Pink/theme.json">../../extras/prismium-themes/pink/theme.json</file>
+        <file alias="themes/Prismium Pink/themeStyle.css">../../extras/prismium-themes/pink/themeStyle.css</file>
     </qresource>
 </RCC>

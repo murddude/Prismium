@@ -656,7 +656,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     // Seed the bundled themes without replacing the user's installed copies.
     const QStringList bundledAppearance{
-        "iconthemes/Ore UI", "themes/Kanagawa", "themes/Prismium Mint", "themes/Prismium Copper", "themes/Prismium Lime", "themes/Prismium Cobalt"
+        "iconthemes/Ore UI", "themes/Kanagawa", "themes/Prismium Mint", "themes/Prismium Copper", "themes/Prismium Lime",
+        "themes/Prismium Cobalt", "themes/Prismium Pink"
     };
     for (const auto& pack : bundledAppearance) {
         if (QFileInfo::exists(pack))

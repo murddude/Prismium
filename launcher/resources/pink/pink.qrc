@@ -1,0 +1,98 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+    <qresource prefix="/icons/pink">
+        <file alias="scalable/applications-internet.svg">scalable/compass.svg</file>
+        <file alias="scalable/go-home.svg">scalable/portal.svg</file>
+        <file>index.theme</file>
+        <file>scalable/about.svg</file>
+        <file>scalable/accounts.svg</file>
+        <file>scalable/appearance.svg</file>
+        <file>scalable/bug.svg</file>
+        <file>scalable/cat.svg</file>
+        <file>scalable/centralmods.svg</file>
+        <file>scalable/checkupdate.svg</file>
+        <file>scalable/chevron-down.svg</file>
+        <file>scalable/chevron-up.svg</file>
+        <file>scalable/compass.svg</file>
+        <file>scalable/copy.svg</file>
+        <file>scalable/coremods.svg</file>
+        <file>scalable/custom-commands.svg</file>
+        <file>scalable/datapacks.svg</file>
+        <file>scalable/delete.svg</file>
+        <file>scalable/downloads.svg</file>
+        <file>scalable/environment-variables.svg</file>
+        <file>scalable/export.svg</file>
+        <file>scalable/externaltools.svg</file>
+        <file>scalable/friends.svg</file>
+        <file>scalable/help.svg</file>
+        <file>scalable/import.svg</file>
+        <file>scalable/instance-settings.svg</file>
+        <file>scalable/jarmods.svg</file>
+        <file>scalable/java.svg</file>
+        <file>scalable/language.svg</file>
+        <file>scalable/launch.svg</file>
+        <file>scalable/launcher.svg</file>
+        <file>scalable/loadermods.svg</file>
+        <file>scalable/log.svg</file>
+        <file>scalable/minecraft.svg</file>
+        <file>scalable/new.svg</file>
+        <file>scalable/news.svg</file>
+        <file>scalable/noaccount.svg</file>
+        <file>scalable/notes.svg</file>
+        <file>scalable/packages.svg</file>
+        <file>scalable/portal.svg</file>
+        <file>scalable/proxy.svg</file>
+        <file>scalable/refresh.svg</file>
+        <file>scalable/rename.svg</file>
+        <file>scalable/resourcepacks.svg</file>
+        <file>scalable/screenshot-placeholder.svg</file>
+        <file>scalable/screenshots.svg</file>
+        <file>scalable/server.svg</file>
+        <file>scalable/settings.svg</file>
+        <file>scalable/shaderpacks.svg</file>
+        <file>scalable/shortcut.svg</file>
+        <file>scalable/star.svg</file>
+        <file>scalable/status-bad.svg</file>
+        <file>scalable/status-good.svg</file>
+        <file>scalable/status-linked.svg</file>
+        <file>scalable/status-locked.svg</file>
+        <file>scalable/status-running.svg</file>
+        <file>scalable/status-yellow.svg</file>
+        <file>scalable/stop.svg</file>
+        <file>scalable/tag.svg</file>
+        <file>scalable/unknown_server.svg</file>
+        <file>scalable/viewfolder.svg</file>
+        <file>scalable/worlds.svg</file>
+        <file alias="scalable/application-exit.svg">scalable/export.svg</file>
+        <file alias="scalable/dialog-error.svg">scalable/status-bad.svg</file>
+        <file alias="scalable/dialog-information.svg">scalable/about.svg</file>
+        <file alias="scalable/dialog-question.svg">scalable/help.svg</file>
+        <file alias="scalable/dialog-warning.svg">scalable/status-yellow.svg</file>
+        <file alias="scalable/document-export.svg">scalable/export.svg</file>
+        <file alias="scalable/document-import.svg">scalable/import.svg</file>
+        <file alias="scalable/document-new.svg">scalable/new.svg</file>
+        <file alias="scalable/document-open.svg">scalable/viewfolder.svg</file>
+        <file alias="scalable/document-properties.svg">scalable/instance-settings.svg</file>
+        <file alias="scalable/document-save.svg">scalable/resourcepacks.svg</file>
+        <file alias="scalable/edit-copy.svg">scalable/copy.svg</file>
+        <file alias="scalable/edit-delete.svg">scalable/delete.svg</file>
+        <file alias="scalable/edit-rename.svg">scalable/rename.svg</file>
+        <file alias="scalable/emblem-favorite.svg">scalable/star.svg</file>
+        <file alias="scalable/folder.svg">scalable/viewfolder.svg</file>
+        <file alias="scalable/folder-download.svg">scalable/downloads.svg</file>
+        <file alias="scalable/folder-open.svg">scalable/viewfolder.svg</file>
+        <file alias="scalable/go-down.svg">scalable/chevron-down.svg</file>
+        <file alias="scalable/go-up.svg">scalable/chevron-up.svg</file>
+        <file alias="scalable/help-contents.svg">scalable/help.svg</file>
+        <file alias="scalable/image-x-generic.svg">scalable/screenshots.svg</file>
+        <file alias="scalable/list-add.svg">scalable/new.svg</file>
+        <file alias="scalable/list-remove.svg">scalable/delete.svg</file>
+        <file alias="scalable/media-playback-start.svg">scalable/launch.svg</file>
+        <file alias="scalable/media-playback-stop.svg">scalable/stop.svg</file>
+        <file alias="scalable/network-server.svg">scalable/server.svg</file>
+        <file alias="scalable/preferences-system.svg">scalable/settings.svg</file>
+        <file alias="scalable/process-stop.svg">scalable/stop.svg</file>
+        <file alias="scalable/view-refresh.svg">scalable/refresh.svg</file>
+        <file alias="scalable/window-close.svg">scalable/status-bad.svg</file>
+    </qresource>
+</RCC>

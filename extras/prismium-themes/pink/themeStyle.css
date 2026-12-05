@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+
+QToolBar#mainToolBar {
+    background: #F7CBDD;
+    border: 0;
+    border-bottom: 1px solid #D884AA;
+    spacing: 4px;
+}
+
+QToolBar#instanceToolBar {
+    background: #FCE3EE;
+    border: 0;
+    spacing: 4px;
+}
+
+QPushButton, QToolBar QToolButton {
+    border-radius: 7px;
+    color: palette(button-text);
+}
+
+QPushButton {
+    background: palette(button);
+    border: 1px solid #D884AA;
+    padding: 4px 10px;
+}
+
+QPushButton:enabled:hover,
+QToolBar QToolButton:enabled:hover {
+    background: #F6B7D3;
+}
+
+QPushButton:enabled:pressed,
+QToolBar QToolButton:enabled:checked {
+    background: palette(highlight);
+    color: palette(highlighted-text);
+}
+
+QPushButton:disabled, QToolBar QToolButton:disabled {
+    color: #966D84;
+}
+
+QPushButton:enabled:focus, QLineEdit:focus {
+    border: 1px solid palette(link);
+}
+
+QMenu {
+    background: palette(base);
+    border: 1px solid #D884AA;
+    padding: 3px;
+}
+
+QToolTip {
+    background: palette(tooltip-base);
+    color: palette(tooltip-text);
+    border: 1px solid #D884AA;
+}

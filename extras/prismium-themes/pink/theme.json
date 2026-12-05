@@ -1,0 +1,21 @@
+{
+    "name": "Prismium Pink",
+    "widgets": "Fusion",
+    "colors": {
+        "Window": "#FFF0F6",
+        "WindowText": "#57233F",
+        "Base": "#FFF9FC",
+        "AlternateBase": "#FCE2ED",
+        "Text": "#57233F",
+        "Button": "#F8D0E2",
+        "ButtonText": "#57233F",
+        "BrightText": "#85234F",
+        "Link": "#A83267",
+        "Highlight": "#A13868",
+        "HighlightedText": "#FFFFFF",
+        "ToolTipBase": "#FFEAF4",
+        "ToolTipText": "#57233F",
+        "fadeAmount": 0.6,
+        "fadeColor": "#FFF0F6"
+    }
+}
