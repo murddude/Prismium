@@ -200,6 +200,9 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
         const auto available = screen()->availableSize() - QSize(32, 64);
         resize(size().expandedTo(QSize(1050, 760)).boundedTo(available));
     }
+    // Let Niri place the dialog as a floating window instead of restoring a tiled maximized state.
+    if (qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(u':').contains(QStringLiteral("niri"), Qt::CaseInsensitive))
+        setWindowState(windowState() & ~(Qt::WindowMaximized | Qt::WindowFullScreen));
 
     connect(m_container, &PageContainer::selectedPageChanged, this, &NewInstanceDialog::selectedPageChanged);
 }

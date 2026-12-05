@@ -665,6 +665,13 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 #endif
 }
 
+void InstanceView::changeEvent(QEvent* event)
+{
+    QAbstractItemView::changeEvent(event);
+    if (event->type() == QEvent::FontChange)
+        scheduleDelayedItemsLayout();
+}
+
 void InstanceView::resizeEvent([[maybe_unused]] QResizeEvent* event)
 {
     if (m_floating) {

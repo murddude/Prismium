@@ -1,6 +1,7 @@
 #pragma once
 #include <QWidget>
 #include "BaseWizardPage.h"
+#include "minecraft/auth/MinecraftAccount.h"
 
 namespace Ui {
 class LoginWizardPage;
@@ -18,7 +19,9 @@ class LoginWizardPage : public BaseWizardPage {
     void retranslate() override;
    private slots:
     void on_pushButton_clicked();
+    void on_elyByButton_clicked();
 
    private:
+    void completeSignIn(const MinecraftAccountPtr& account);
     Ui::LoginWizardPage* ui;
 };

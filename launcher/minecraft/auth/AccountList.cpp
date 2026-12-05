@@ -334,6 +334,8 @@ QVariant AccountList::data(const QModelIndex& index, int role) const
                         case AccountType::Offline: {
                             return tr("Offline", "Account type");
                         }
+                        case AccountType::ElyBy:
+                            return QStringLiteral("Ely.by");
                     }
                     return tr("Unknown", "Account type");
                 }
@@ -572,7 +574,7 @@ void AccountList::setListFilePath(QString path, bool autosave)
 bool AccountList::anyAccountIsValid()
 {
     for (auto account : m_accounts) {
-        if (account->ownsMinecraft()) {
+        if (account->canLaunchWithAccount()) {
             return true;
         }
     }

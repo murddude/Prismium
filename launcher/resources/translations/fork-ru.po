@@ -3,6 +3,78 @@ msgstr ""
 "Language: ru\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
+msgctxt "LoginWizardPage"
+msgid "<html><head/><body><p><span style=\" font-size:14pt; font-weight:600;\">Add an account</span></p></body></html>"
+msgstr "<html><head/><body><p><span style=\" font-size:14pt; font-weight:600;\">Добавить аккаунт</span></p></body></html>"
+
+msgctxt "LoginWizardPage"
+msgid "Choose how to sign in, or finish setup and add an account later."
+msgstr "Выбери способ входа или заверши настройку и добавь аккаунт позже."
+
+msgctxt "LoginWizardPage"
+msgid "Sign in to Ely.by"
+msgstr "Войти через Ely.by"
+
+msgctxt "AccountListPage"
+msgid "Sign in to Ely.by"
+msgstr "Войти через Ely.by"
+
+msgctxt "ElyByLoginDialog"
+msgid "Sign in to Ely.by"
+msgstr "Войти через Ely.by"
+
+msgctxt "ElyByLoginDialog"
+msgid "Email or username"
+msgstr "Электронная почта или ник"
+
+msgctxt "ElyByLoginDialog"
+msgid "Password"
+msgstr "Пароль"
+
+msgctxt "ElyByLoginDialog"
+msgid "Two-factor code (if enabled)"
+msgstr "Код двухфакторной защиты (если включена)"
+
+msgctxt "AuthFlow"
+msgid "Signing in to Ely.by"
+msgstr "Вход через Ely.by"
+
+msgctxt "AuthFlow"
+msgid "Sign in to Ely.by again to refresh this account."
+msgstr "Войди через Ely.by заново, чтобы обновить аккаунт."
+
+msgctxt "AuthFlow"
+msgid "Ely.by requires a two-factor code. Enter it in the code field."
+msgstr "Ely.by запрашивает код двухфакторной защиты. Укажи его в отдельном поле при повторном входе."
+
+msgctxt "AuthFlow"
+msgid "Ely.by rejected the credentials."
+msgstr "Ely.by отклонил данные для входа."
+
+msgctxt "AuthFlow"
+msgid "Could not reach Ely.by."
+msgstr "Не удалось подключиться к Ely.by."
+
+msgctxt "AuthFlow"
+msgid "Ely.by returned an invalid response."
+msgstr "Ely.by вернул некорректный ответ."
+
+msgctxt "LaunchController"
+msgid "Sign in with the same Ely.by account."
+msgstr "Войди с тем же аккаунтом Ely.by."
+
+msgctxt "MinecraftInstance"
+msgid "Downloading Ely.by support"
+msgstr "Загрузка компонента для Ely.by"
+
+msgctxt "VersionPage"
+msgid "Sign in to an account before downloading Minecraft or updating an instance."
+msgstr "Войди в аккаунт, чтобы скачать Minecraft или обновить сборку."
+
+msgctxt "AccountListPage"
+msgid "Welcome!\nSelect a sign-in option to add your account."
+msgstr "Добро пожаловать!\nВыбери способ входа, чтобы добавить аккаунт."
+
 msgctxt "ExternalResourcesPage"
 msgid "Group filter"
 msgstr "Фильтр по группам"
@@ -10,6 +82,18 @@ msgstr "Фильтр по группам"
 msgctxt "ExternalResourcesPage"
 msgid "Assign Group…"
 msgstr "Назначить группу…"
+
+msgctxt "ExternalResourcesPage"
+msgid "Delete Group…"
+msgstr "Удалить группу…"
+
+msgctxt "ExternalResourcesPage"
+msgid "Delete Group"
+msgstr "Удалить группу"
+
+msgctxt "ExternalResourcesPage"
+msgid "Delete the group “%1”? Its files will move to Ungrouped."
+msgstr "Удалить группу «%1»? Её файлы перейдут в раздел «Без группы»."
 
 msgctxt "ExternalResourcesPage"
 msgid "All"
@@ -423,6 +507,10 @@ msgctxt "AppearanceWidget"
 msgid "Show Minecraft version and mod loader"
 msgstr "Показывать версию Minecraft и загрузчик модов"
 
+msgctxt "AppearanceWidget"
+msgid "Show background behind instance group names"
+msgstr "Показывать фон под названиями групп сборок"
+
 msgctxt "MainWindow"
 msgid "Add world or server shortcut…"
 msgstr "Добавить ярлык мира или сервера…"
@@ -636,24 +724,8 @@ msgid "Launcher font"
 msgstr "Шрифт лаунчера"
 
 msgctxt "AppearanceWidget"
-msgid "Load font…"
-msgstr "Загрузить шрифт…"
-
-msgctxt "AppearanceWidget"
 msgid "System font"
 msgstr "Системный шрифт"
-
-msgctxt "AppearanceWidget"
-msgid "Load a font"
-msgstr "Загрузить шрифт"
-
-msgctxt "AppearanceWidget"
-msgid "Fonts (*.ttf *.otf *.ttc)"
-msgstr "Шрифты (*.ttf *.otf *.ttc)"
-
-msgctxt "AppearanceWidget"
-msgid "The selected font could not be loaded."
-msgstr "Не удалось загрузить выбранный шрифт."
 
 msgctxt "InstanceSnapshots"
 msgid "Snapshots"
@@ -736,8 +808,8 @@ msgid "Search"
 msgstr "Поиск"
 
 msgctxt "AppearanceWidget"
-msgid "Open Fonts Folder"
-msgstr "Папка шрифтов"
+msgid "Open Folder"
+msgstr "Открыть папку"
 
 msgctxt "MainWindow"
 msgid "Fonts"

@@ -49,6 +49,7 @@
 #include <QComboBox>
 #include <QFile>
 #include <QHeaderView>
+#include <QHBoxLayout>
 #include <QInputDialog>
 #include <QJsonDocument>
 #include <QKeyEvent>
@@ -200,6 +201,7 @@ void ExternalResourcesPage::retranslate()
     if (m_groupFilter) {
         m_groupFilter->setAccessibleName(tr("Group filter"));
         m_assignGroup->setText(tr("Assign Group…"));
+        m_deleteGroup->setText(tr("Delete Group…"));
         refreshGroupFilter();
     }
 }
@@ -231,7 +233,12 @@ void ExternalResourcesPage::setupGroups()
 
     m_assignGroup = new QPushButton(tr("Assign Group…"), this);
     m_assignGroup->setEnabled(m_ui->treeView->selectionModel()->hasSelection());
-    m_ui->gridLayout->addWidget(m_assignGroup, 0, 2);
+    m_deleteGroup = new QPushButton(tr("Delete Group…"), this);
+    m_deleteGroup->setObjectName("deleteResourceGroup");
+    auto* groupActions = new QHBoxLayout;
+    groupActions->addWidget(m_assignGroup);
+    groupActions->addWidget(m_deleteGroup);
+    m_ui->gridLayout->addLayout(groupActions, 0, 2);
 
     refreshGroupFilter();
     auto* proxy = static_cast<ResourceFolderModel::ProxyModel*>(m_filterModel);
@@ -240,7 +247,9 @@ void ExternalResourcesPage::setupGroups()
                m_groups.value(groupResourceKey(resource)).toString() == m_groupFilter->currentData().toString();
     });
     connect(m_groupFilter, &QComboBox::currentIndexChanged, proxy, &QSortFilterProxyModel::invalidate);
+    connect(m_groupFilter, &QComboBox::currentIndexChanged, this, [this](int index) { m_deleteGroup->setEnabled(index >= 2); });
     connect(m_assignGroup, &QPushButton::clicked, this, &ExternalResourcesPage::assignGroup);
+    connect(m_deleteGroup, &QPushButton::clicked, this, &ExternalResourcesPage::deleteGroup);
 }
 
 void ExternalResourcesPage::refreshGroupFilter()
@@ -264,6 +273,7 @@ void ExternalResourcesPage::refreshGroupFilter()
 
     const int newIndex = previousIndex > 0 ? m_groupFilter->findData(previousGroup) : 0;
     m_groupFilter->setCurrentIndex(qMax(0, newIndex));
+    m_deleteGroup->setEnabled(m_groupFilter->currentIndex() >= 2);
     m_filterModel->invalidate();
 }
 
@@ -291,6 +301,43 @@ void ExternalResourcesPage::assignGroup()
     if (!accepted)
         return;
 
+    updateGroups(tr("Assign Group"), [&](QJsonObject& updated) {
+        for (const auto& resource : resources) {
+            if (group.isEmpty())
+                updated.remove(resource);
+            else
+                updated.insert(resource, group);
+        }
+    });
+}
+
+void ExternalResourcesPage::deleteGroup()
+{
+    const auto group = m_groupFilter->currentData().toString();
+    if (group.isEmpty())
+        return;
+
+    const auto title = tr("Delete Group");
+    QMessageBox confirm(QMessageBox::Question, title,
+                        tr("Delete the group “%1”? Its files will move to Ungrouped.").arg(group),
+                        QMessageBox::Yes | QMessageBox::Cancel, this);
+    confirm.setTextFormat(Qt::PlainText);
+    confirm.setDefaultButton(QMessageBox::Cancel);
+    if (confirm.exec() != QMessageBox::Yes)
+        return;
+
+    updateGroups(title, [&](QJsonObject& updated) {
+        for (auto it = updated.begin(); it != updated.end();) {
+            if (it.value().toString() == group)
+                it = updated.erase(it);
+            else
+                ++it;
+        }
+    });
+}
+
+void ExternalResourcesPage::updateGroups(const QString& title, const std::function<void(QJsonObject&)>& edit)
+{
     // Read the latest assignments before saving, in case another page edited them.
     const auto path = groupsPath();
     QFile existing(path);
@@ -302,22 +349,17 @@ void ExternalResourcesPage::assignGroup()
             existing.close();
         }
         if (!document.isObject()) {
-            QMessageBox::warning(this, tr("Assign Group"), tr("Could not read the existing groups for this instance."));
+            QMessageBox::warning(this, title, tr("Could not read the existing groups for this instance."));
             return;
         }
         updated = document.object();
     }
-    for (const auto& resource : resources) {
-        if (group.isEmpty())
-            updated.remove(resource);
-        else
-            updated.insert(resource, group);
-    }
+    edit(updated);
 
     QSaveFile file(path);
     const auto encodedGroups = QJsonDocument(updated).toJson();
     if (!file.open(QIODevice::WriteOnly) || file.write(encodedGroups) != encodedGroups.size() || !file.commit()) {
-        QMessageBox::warning(this, tr("Assign Group"), tr("Could not save groups for this instance."));
+        QMessageBox::warning(this, title, tr("Could not save groups for this instance."));
         return;
     }
 

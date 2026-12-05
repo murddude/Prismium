@@ -84,6 +84,7 @@ class MinecraftAccount : public QObject, public Usable {
     explicit MinecraftAccount(QObject* parent = 0);
 
     static MinecraftAccountPtr createBlankMSA();
+    static MinecraftAccountPtr createBlankElyBy();
 
     static MinecraftAccountPtr createOffline(const QString& username);
 
@@ -96,6 +97,7 @@ class MinecraftAccount : public QObject, public Usable {
 
    public: /* manipulation */
     shared_qobject_ptr<AuthFlow> login(bool useDeviceCode = false);
+    shared_qobject_ptr<AuthFlow> loginElyBy(QString login, QString password);
 
     shared_qobject_ptr<AuthFlow> refresh();
 
@@ -116,7 +118,8 @@ class MinecraftAccount : public QObject, public Usable {
 
     AccountType accountType() const noexcept { return data.type; }
 
-    bool ownsMinecraft() const { return data.type != AccountType::Offline && data.minecraftEntitlement.ownsMinecraft; }
+    bool ownsMinecraft() const { return data.type == AccountType::MSA && data.minecraftEntitlement.ownsMinecraft; }
+    bool canLaunchWithAccount() const { return data.type == AccountType::ElyBy ? hasProfile() : ownsMinecraft(); }
 
     bool hasProfile() const { return data.profileId().size() != 0; }
 
@@ -129,6 +132,8 @@ class MinecraftAccount : public QObject, public Usable {
             case AccountType::Offline: {
                 return "offline";
             } break;
+            case AccountType::ElyBy:
+                return "legacy";
             default: {
                 return "unknown";
             }

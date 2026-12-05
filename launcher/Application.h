@@ -224,6 +224,7 @@ class Application : public QApplication {
 
    private slots:
     void on_windowClose();
+    void showAuxiliaryWindow(QWidget* window);
     void messageReceived(const QByteArray& message);
     void controllerFinished();
 

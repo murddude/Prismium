@@ -25,6 +25,8 @@ class ListViewDelegate : public QStyledItemDelegate {
     explicit ListViewDelegate(QObject* parent = 0);
     virtual ~ListViewDelegate() {}
 
+    static QColor labelBackgroundColor(const QPalette& palette);
+
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     void updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option, const QModelIndex& index) const override;

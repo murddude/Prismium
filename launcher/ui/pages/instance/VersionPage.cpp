@@ -406,8 +406,7 @@ void VersionPage::on_actionDownload_All_triggered()
 {
     if (!APPLICATION->accounts()->anyAccountIsValid()) {
         CustomMessageBox::selectable(this, tr("Error"),
-                                     tr("Cannot download Minecraft or update instances unless you have at least "
-                                        "one account added.\nPlease add a Microsoft account."),
+                                     tr("Sign in to an account before downloading Minecraft or updating an instance."),
                                      QMessageBox::Warning)
             ->show();
         return;

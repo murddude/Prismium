@@ -8,7 +8,9 @@ ClaimAccount::ClaimAccount(LaunchTask* parent, AuthSessionPtr session) : LaunchS
 {
     if (session->launchMode == LaunchMode::Normal) {
         auto accounts = APPLICATION->accounts();
-        m_account = accounts->getAccountByProfileName(session->player_name);
+        const auto index = accounts->findAccountByProfileId(session->uuid);
+        if (index >= 0)
+            m_account = accounts->at(index);
     }
 }
 

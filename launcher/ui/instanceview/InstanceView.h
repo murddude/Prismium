@@ -104,6 +104,7 @@ class InstanceView : public QAbstractItemView {
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
+    void changeEvent(QEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
 
     void dragEnterEvent(QDragEnterEvent* event) override;

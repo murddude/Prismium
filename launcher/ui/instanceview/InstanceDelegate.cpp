@@ -126,11 +126,15 @@ void drawSelectionRect(QPainter* painter, const QStyleOptionViewItem& option, co
 {
     if ((option.state & QStyle::State_Selected))
         painter->fillRect(rect, option.palette.brush(QPalette::Highlight));
-    else {
-        QColor backgroundColor = option.palette.color(QPalette::Window);
-        backgroundColor.setAlpha(160);
-        painter->fillRect(rect, QBrush(backgroundColor));
-    }
+    else
+        painter->fillRect(rect, ListViewDelegate::labelBackgroundColor(option.palette));
+}
+
+QColor ListViewDelegate::labelBackgroundColor(const QPalette& palette)
+{
+    QColor backgroundColor = palette.color(QPalette::Window);
+    backgroundColor.setAlpha(160);
+    return backgroundColor;
 }
 
 void drawBadges(QPainter* painter, const QStyleOptionViewItem& option, BaseInstance* instance, QIcon::Mode mode, QIcon::State state)

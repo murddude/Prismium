@@ -4,6 +4,7 @@
 #include <QMainWindow>
 #include "minecraft/mod/ResourceFolderModel.h"
 #include <QSortFilterProxyModel>
+#include <functional>
 
 #include "Application.h"
 #include "minecraft/MinecraftInstance.h"
@@ -96,9 +97,12 @@ class ExternalResourcesPage : public QMainWindow, public BasePage {
     void setupGroups();
     void refreshGroupFilter();
     void assignGroup();
+    void deleteGroup();
+    void updateGroups(const QString& title, const std::function<void(QJsonObject&)>& edit);
     QString groupsPath() const;
 
     QComboBox* m_groupFilter = nullptr;
     QPushButton* m_assignGroup = nullptr;
+    QPushButton* m_deleteGroup = nullptr;
     QJsonObject m_groups;
 };

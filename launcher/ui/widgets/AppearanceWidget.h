@@ -56,5 +56,4 @@ class AppearanceWidget : public QWidget {
     QTextCharFormat m_defaultFormat;
     bool m_themesOnly;
     bool m_useSystemFont = true;
-    QString m_fontFile;
 };

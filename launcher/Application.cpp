@@ -863,6 +863,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("InstSortMode", "Name");
         m_settings->registerSetting("TrustedHorizonPrograms", "[]");
         m_settings->registerSetting("InstanceViewMode", "Grouped");
+        m_settings->registerSetting("ShowInstanceGroupBackground", false);
         m_settings->registerSetting("ShowInstanceDetails", false);
         m_settings->registerSetting("ShowInstanceToolbarPlayTime", false);
         m_settings->registerSetting("LauncherFont", hasMinecraftFont ? QStringLiteral("Minecraft") : QString());
@@ -1328,9 +1329,10 @@ bool Application::createSetupWizard()
     bool pasteInterventionRequired = settings()->get("PastebinURL") != "";
     bool validWidgets = m_themeManager->isValidApplicationTheme(settings()->get("ApplicationTheme").toString());
     bool validIcons = m_themeManager->isValidIconTheme(settings()->get("IconTheme").toString());
-    bool login = !m_accounts->anyAccountIsValid() && (capabilities().testAnyFlags(Application::SupportsMSA));
     bool themeInterventionRequired = !validWidgets || !validIcons;
-    bool wizardRequired = javaRequired || languageRequired || pasteInterventionRequired || themeInterventionRequired || askjava || login;
+    const bool setupRequired = javaRequired || languageRequired || pasteInterventionRequired || themeInterventionRequired || askjava;
+    const bool login = !m_accounts->anyAccountIsValid() && (setupRequired || capabilities().testFlag(Application::SupportsMSA));
+    const bool wizardRequired = setupRequired || login;
     if (wizardRequired) {
         const bool darkMode = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
         // set default theme after going into theme wizard
@@ -1817,6 +1819,7 @@ ViewLogWindow* Application::showLogWindow()
             on_windowClose();
         });
         m_openWindows++;
+        showAuxiliaryWindow(m_viewLogWindow);
     }
     return m_viewLogWindow;
 }
@@ -1860,6 +1863,7 @@ InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, con
             on_windowClose();
         });
         instance->setWindow(window);
+        showAuxiliaryWindow(window);
     }
 
     if (!page.isEmpty()) {
@@ -1869,6 +1873,16 @@ InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, con
         instance->launchController()->setParentWidget(window);
     }
     return window;
+}
+
+void Application::showAuxiliaryWindow(QWidget* window)
+{
+    if (m_mainWindow && m_mainWindow->isVisible()) {
+        // Keep the windows independent in Qt while telling the compositor where to stack them.
+        static_cast<void>(window->winId());
+        window->windowHandle()->setTransientParent(m_mainWindow->windowHandle());
+    }
+    window->show();
 }
 
 void Application::on_windowClose()

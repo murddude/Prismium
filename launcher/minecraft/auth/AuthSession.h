@@ -23,8 +23,9 @@ struct AuthSession {
     QString uuid;
     // 'msa' or 'offline', depending on account type
     QString user_type;
+    bool elyBy = false;
     // the actual launch mode for this session
-    LaunchMode launchMode;
+    LaunchMode launchMode = LaunchMode::Normal;
 };
 
 using AuthSessionPtr = std::shared_ptr<AuthSession>;

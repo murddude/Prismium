@@ -434,6 +434,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         view->setFloating(layoutMode->get().toString() == "Floating");
         connect(layoutMode.get(), &Setting::SettingChanged, view,
                 [this](const Setting&, const QVariant& value) { view->setFloating(value.toString() == "Floating"); });
+        const auto groupBackground = APPLICATION->settings()->getSetting("ShowInstanceGroupBackground");
+        connect(groupBackground.get(), &Setting::SettingChanged, view, [this] { view->viewport()->update(); });
         view->setSourceOfGroupCollapseStatus(
             [](const QString& groupName) -> bool { return APPLICATION->instances()->isGroupCollapsed(groupName); });
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
