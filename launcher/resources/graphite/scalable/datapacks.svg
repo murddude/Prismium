@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<path d="M12 3H20V11L27 22 25 27 22 29H10L7 27 5 22 12 11Z" fill="#353941" stroke="#767b87" stroke-width="1.15" stroke-linejoin="bevel"/>
+<path d="M11 4H21" fill="none" stroke="#767b87" stroke-width="3" stroke-linejoin="bevel"/>
+<path d="M9 22 12 18H20L24 22 22 26H10Z" fill="#68a8b7" stroke="none" stroke-width="1.15" stroke-linejoin="bevel"/>
+<rect x="15" y="21" width="3" height="2" fill="#b9c9cd"/>
+</svg>

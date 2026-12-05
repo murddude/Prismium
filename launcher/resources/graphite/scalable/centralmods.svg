@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<path d="M16 9V16M16 16 7 21M16 16 25 21" fill="none" stroke="#ad5843" stroke-width="3" stroke-linejoin="bevel"/>
+<circle cx="16" cy="7" r="3.5" fill="none" stroke="#e48046" stroke-width="3"/>
+<circle cx="7" cy="24" r="3.5" fill="none" stroke="#ad5843" stroke-width="3"/>
+<circle cx="25" cy="24" r="3.5" fill="none" stroke="#ad5843" stroke-width="3"/>
+</svg>

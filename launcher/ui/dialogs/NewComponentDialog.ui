@@ -17,8 +17,7 @@
    <string>Add Empty Component</string>
   </property>
   <property name="windowIcon">
-   <iconset>
-    <normaloff>:/icons/toolbar/copy</normaloff>:/icons/toolbar/copy</iconset>
+   <iconset theme="copy"/>
   </property>
   <property name="modal">
    <bool>true</bool>

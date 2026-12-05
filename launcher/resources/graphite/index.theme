@@ -1,0 +1,11 @@
+[Icon Theme]
+Name=Graphite
+Comment=Angular icons in muted colors
+Inherits=multimc
+Directories=scalable
+
+[scalable]
+Size=32
+Type=Scalable
+MinSize=8
+MaxSize=256
