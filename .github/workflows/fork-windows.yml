@@ -33,8 +33,24 @@ jobs:
 
       - name: Configure
         shell: pwsh
+        env:
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
         run: |
-          cmake --preset ci -DVCPKG_TARGET_TRIPLET=x64-windows -DLauncher_UPDATER_GITHUB_REPO= -DLauncher_BUILD_ARTIFACT=
+          $clientId = ''
+          if ($env:PRIVATE_REPOSITORY -eq 'true') {
+            git fetch --no-tags --depth=1 https://github.com/PrismLauncher/PrismLauncher.git refs/tags/12.0.0
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $release = git rev-parse 'FETCH_HEAD^{commit}'
+            if ($LASTEXITCODE -ne 0 -or $release -ne '9e44e925e7c8b16e2935de3e6878483afef8b032') {
+              throw 'Could not verify the official Prism Launcher 12.0.0 commit'
+            }
+            $config = git show "${release}:CMakeLists.txt"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $entry = $config | Select-String '^set\(Launcher_MSA_CLIENT_ID "([a-f0-9-]{36})" CACHE STRING '
+            if (-not $entry) { throw 'Microsoft OAuth client ID is missing from the upstream build configuration' }
+            $clientId = $entry.Matches[0].Groups[1].Value
+          }
+          cmake --preset ci -DVCPKG_TARGET_TRIPLET=x64-windows -DLauncher_UPDATER_GITHUB_REPO= -DLauncher_BUILD_ARTIFACT= "-DLauncher_MSA_CLIENT_ID:STRING=$clientId"
 
       - name: Build
         run: cmake --build --preset ci --config Release --parallel -- -k 0
