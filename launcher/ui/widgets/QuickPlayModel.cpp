@@ -227,14 +227,6 @@ QVariant QuickPlayModel::data(const QModelIndex& index, int role) const
             return shortcutPrefix + shortcut.value("id").toString();
         case InstanceList::GroupRole:
             return shortcut.value("group").toString();
-        case SearchRole: {
-            auto version = shortcut.value("version").toString();
-            if (version.isEmpty()) {
-                if (const auto* instance = javaInstance(APPLICATION->instances()->getInstanceById(shortcut.value("instance").toString())))
-                    version = instance->getPackProfile()->getComponentVersion("net.minecraft");
-            }
-            return QStringList{version, shortcut.value("target").toString()};
-        }
         case DetailsRole:
         case Qt::ToolTipRole: {
             const auto* instance = javaInstance(APPLICATION->instances()->getInstanceById(shortcut.value("instance").toString()));

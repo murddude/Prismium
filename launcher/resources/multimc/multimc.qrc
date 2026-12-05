@@ -4,7 +4,6 @@
         <file>index.theme</file>
         <file alias="128x128/instances/prismium.png">../../../program_info/org.prismlauncher.PrismLauncher_256.png</file>
         <file>scalable/downloads.svg</file>
-        <file>scalable/launcher-search.svg</file>
 
         <!-- REDDIT logo icon, needs reddit license! -->
         <file>scalable/reddit-alien.svg</file>

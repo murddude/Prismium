@@ -18,7 +18,6 @@
         <file alias="iconthemes/Ore UI/16x16/import.png">../../extras/ore-ui/16x16/import.png</file>
         <file alias="iconthemes/Ore UI/16x16/instance-settings.png">../../extras/ore-ui/16x16/instance-settings.png</file>
         <file alias="iconthemes/Ore UI/16x16/launch.png">../../extras/ore-ui/16x16/launch.png</file>
-        <file alias="iconthemes/Ore UI/16x16/launcher-search.png">../../extras/ore-ui/16x16/launcher-search.png</file>
         <file alias="iconthemes/Ore UI/16x16/log.png">../../extras/ore-ui/16x16/log.png</file>
         <file alias="iconthemes/Ore UI/16x16/matrix.png">../../extras/ore-ui/16x16/matrix.png</file>
         <file alias="iconthemes/Ore UI/16x16/news.png">../../extras/ore-ui/16x16/news.png</file>
@@ -58,7 +57,6 @@
         <file alias="iconthemes/Ore UI/24x24/java.png">../../extras/ore-ui/24x24/java.png</file>
         <file alias="iconthemes/Ore UI/24x24/language.png">../../extras/ore-ui/24x24/language.png</file>
         <file alias="iconthemes/Ore UI/24x24/launch.png">../../extras/ore-ui/24x24/launch.png</file>
-        <file alias="iconthemes/Ore UI/24x24/launcher-search.png">../../extras/ore-ui/24x24/launcher-search.png</file>
         <file alias="iconthemes/Ore UI/24x24/launcher.png">../../extras/ore-ui/24x24/launcher.png</file>
         <file alias="iconthemes/Ore UI/24x24/loadermods.png">../../extras/ore-ui/24x24/loadermods.png</file>
         <file alias="iconthemes/Ore UI/24x24/log.png">../../extras/ore-ui/24x24/log.png</file>
@@ -89,7 +87,6 @@
         <file alias="iconthemes/Ore UI/24x24/viewfolder.png">../../extras/ore-ui/24x24/viewfolder.png</file>
         <file alias="iconthemes/Ore UI/24x24/worlds.png">../../extras/ore-ui/24x24/worlds.png</file>
         <file alias="iconthemes/Ore UI/32x32/downloads.png">../../extras/ore-ui/32x32/downloads.png</file>
-        <file alias="iconthemes/Ore UI/32x32/launcher-search.png">../../extras/ore-ui/32x32/launcher-search.png</file>
         <file alias="iconthemes/Ore UI/48x48/about.png">../../extras/ore-ui/48x48/about.png</file>
         <file alias="iconthemes/Ore UI/48x48/accounts.png">../../extras/ore-ui/48x48/accounts.png</file>
         <file alias="iconthemes/Ore UI/48x48/appearance.png">../../extras/ore-ui/48x48/appearance.png</file>
@@ -115,7 +112,6 @@
         <file alias="iconthemes/Ore UI/48x48/java.png">../../extras/ore-ui/48x48/java.png</file>
         <file alias="iconthemes/Ore UI/48x48/language.png">../../extras/ore-ui/48x48/language.png</file>
         <file alias="iconthemes/Ore UI/48x48/launch.png">../../extras/ore-ui/48x48/launch.png</file>
-        <file alias="iconthemes/Ore UI/48x48/launcher-search.png">../../extras/ore-ui/48x48/launcher-search.png</file>
         <file alias="iconthemes/Ore UI/48x48/launcher.png">../../extras/ore-ui/48x48/launcher.png</file>
         <file alias="iconthemes/Ore UI/48x48/loadermods.png">../../extras/ore-ui/48x48/loadermods.png</file>
         <file alias="iconthemes/Ore UI/48x48/log.png">../../extras/ore-ui/48x48/log.png</file>
@@ -146,7 +142,6 @@
         <file alias="iconthemes/Ore UI/48x48/viewfolder.png">../../extras/ore-ui/48x48/viewfolder.png</file>
         <file alias="iconthemes/Ore UI/48x48/worlds.png">../../extras/ore-ui/48x48/worlds.png</file>
         <file alias="iconthemes/Ore UI/64x64/downloads.png">../../extras/ore-ui/64x64/downloads.png</file>
-        <file alias="iconthemes/Ore UI/64x64/launcher-search.png">../../extras/ore-ui/64x64/launcher-search.png</file>
         <file alias="iconthemes/Ore UI/96x96/about.png">../../extras/ore-ui/96x96/about.png</file>
         <file alias="iconthemes/Ore UI/96x96/accounts.png">../../extras/ore-ui/96x96/accounts.png</file>
         <file alias="iconthemes/Ore UI/96x96/appearance.png">../../extras/ore-ui/96x96/appearance.png</file>
@@ -172,7 +167,6 @@
         <file alias="iconthemes/Ore UI/96x96/java.png">../../extras/ore-ui/96x96/java.png</file>
         <file alias="iconthemes/Ore UI/96x96/language.png">../../extras/ore-ui/96x96/language.png</file>
         <file alias="iconthemes/Ore UI/96x96/launch.png">../../extras/ore-ui/96x96/launch.png</file>
-        <file alias="iconthemes/Ore UI/96x96/launcher-search.png">../../extras/ore-ui/96x96/launcher-search.png</file>
         <file alias="iconthemes/Ore UI/96x96/launcher.png">../../extras/ore-ui/96x96/launcher.png</file>
         <file alias="iconthemes/Ore UI/96x96/loadermods.png">../../extras/ore-ui/96x96/loadermods.png</file>
         <file alias="iconthemes/Ore UI/96x96/log.png">../../extras/ore-ui/96x96/log.png</file>

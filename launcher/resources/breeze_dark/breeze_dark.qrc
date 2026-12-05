@@ -2,7 +2,6 @@
     <qresource prefix="/icons/breeze_dark">
         <file>index.theme</file>
         <file>scalable/downloads.svg</file>
-        <file>scalable/launcher-search.svg</file>
         <file>scalable/about.svg</file>
         <file>scalable/accounts.svg</file>
         <file>scalable/bug.svg</file>

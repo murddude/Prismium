@@ -12,7 +12,7 @@ class QuickPlayModel : public QAbstractListModel {
     Q_OBJECT
 
    public:
-    enum { DetailsRole = Qt::UserRole + 20, SearchRole };
+    enum { DetailsRole = Qt::UserRole + 20 };
 
     explicit QuickPlayModel(QObject* parent);
     static void addShortcut(QWidget* parent,

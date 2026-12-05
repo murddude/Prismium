@@ -62,7 +62,6 @@
 #include <QInputDialog>
 #include <QKeyEvent>
 #include <QLineEdit>
-#include <QSortFilterProxyModel>
 #include <QLabel>
 #include <QMainWindow>
 #include <QMenu>
@@ -153,37 +152,6 @@ QString profileInUseFilter(const QString& profile, bool used)
         return profile;
     }
 }
-class CardSearchModel : public QSortFilterProxyModel {
-   public:
-    using QSortFilterProxyModel::QSortFilterProxyModel;
-
-   protected:
-    bool filterAcceptsRow(int row, const QModelIndex& parent) const override
-    {
-        const auto query = filterRegularExpression();
-        if (query.pattern().isEmpty())
-            return true;
-        const auto card = sourceModel()->index(row, 0, parent);
-        QStringList fields{card.data(Qt::DisplayRole).toString()};
-        fields.append(card.data(QuickPlayModel::SearchRole).toStringList());
-        auto* instance = static_cast<BaseInstance*>(card.data(InstanceList::InstancePointerRole).value<void*>());
-        if (const auto* minecraft = dynamic_cast<MinecraftInstance*>(instance)) {
-            auto* profile = minecraft->getPackProfile();
-            for (int componentRow = 0; componentRow < profile->rowCount(); ++componentRow) {
-                const auto component = profile->getComponent(static_cast<size_t>(componentRow));
-                if (!component || !component->isEnabled())
-                    continue;
-                const auto uid = component->getID();
-                if (uid == "net.minecraft" || component->isKnownModloader() || uid == "custom.jarmod.bta" ||
-                    uid == "org.dimdev.rift" || uid == "net.ornithemc.ornithe") {
-                    fields.append(component->getName());
-                    fields.append(component->getVersion());
-                }
-            }
-        }
-        return fields.join(' ').contains(query);
-    }
-};
 }  // namespace
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow)
@@ -194,37 +162,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     });
     m_downloads = new DownloadMenu(this);
     ui->mainToolBar->insertWidget(ui->actionCAT, m_downloads);
-    m_cardSearchButton = new QToolButton(this);
-    m_cardSearchButton->setObjectName("cardSearchButton");
-    m_cardSearchButton->setIcon(QIcon::fromTheme("launcher-search", QIcon::fromTheme("edit-find")));
-    m_cardSearchButton->setCheckable(true);
-    m_cardSearchButton->setAutoRaise(true);
-    m_cardSearchButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    ui->mainToolBar->insertWidget(ui->actionCAT, m_cardSearchButton);
-    ui->mainToolBar->insertSeparator(ui->actionCAT);
-    m_cardSearch = new QLineEdit(this);
-    m_cardSearch->setObjectName("cardSearch");
-    m_cardSearch->setMaximumWidth(360);
-    m_cardSearch->setClearButtonEnabled(true);
-    m_cardSearch->hide();
-    connect(m_cardSearchButton, &QToolButton::toggled, this, [this](bool open) {
-        m_cardSearch->setVisible(open);
-        if (open) {
-            m_cardSearch->setFocus();
-        } else {
-            m_cardSearch->clear();
-            view->setFocus();
-        }
-    });
-    auto* findCards = new QShortcut(QKeySequence::Find, this);
-    connect(findCards, &QShortcut::activated, this, [this] {
-        m_cardSearchButton->setChecked(true);
-        m_cardSearch->setFocus();
-        m_cardSearch->selectAll();
-    });
-    auto* closeSearch = new QShortcut(QKeySequence(Qt::Key_Escape), m_cardSearch);
-    closeSearch->setContext(Qt::WidgetShortcut);
-    connect(closeSearch, &QShortcut::activated, this, [this] { m_cardSearchButton->setChecked(false); });
     connect(m_downloads, &DownloadMenu::activityChanged, this, [this] { updatesAllowedChanged(APPLICATION->updatesAreAllowed()); });
 
     setWindowTitle(APPLICATION->applicationDisplayName());
@@ -418,17 +355,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         auto* cards = new QConcatenateTablesProxyModel(this);
         cards->addSourceModel(proxymodel);
         cards->addSourceModel(m_quickPlay);
-        auto* searchModel = new CardSearchModel(this);
-        searchModel->setSourceModel(cards);
-        searchModel->setFilterCaseSensitivity(Qt::CaseInsensitive);
-        connect(m_cardSearch, &QLineEdit::textChanged, view, [this, searchModel](const QString& query) {
-            searchModel->setFilterFixedString(query.trimmed());
-            view->doItemsLayout();
-            view->viewport()->update();
-        });
-        connect(searchModel, &QAbstractItemModel::dataChanged, this, &MainWindow::instanceDataChanged);
+        connect(cards, &QAbstractItemModel::dataChanged, this, &MainWindow::instanceDataChanged);
         connect(cards, &QAbstractItemModel::modelReset, this, &MainWindow::refreshCurrentInstance, Qt::QueuedConnection);
-        view->setModel(searchModel);
+        view->setModel(cards);
         auto layoutMode = APPLICATION->settings()->getSetting("InstanceViewMode");
         view->setFloating(layoutMode->get().toString() == "Floating");
         connect(layoutMode.get(), &Setting::SettingChanged, view,
@@ -440,7 +369,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
         const auto details = APPLICATION->settings()->getSetting("ShowInstanceDetails");
         const auto refreshDetails = [this] {
-            if (m_cardSearchButton->isChecked() || APPLICATION->settings()->get("ShowInstanceDetails").toBool()) {
+            if (APPLICATION->settings()->get("ShowInstanceDetails").toBool()) {
                 auto* instances = APPLICATION->instances();
                 for (int row = 0; row < instances->count(); ++row) {
                     if (auto* instance = dynamic_cast<MinecraftInstance*>(instances->at(row))) {
@@ -454,15 +383,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
             view->viewport()->update();
         };
         connect(details.get(), &Setting::SettingChanged, view, refreshDetails);
-        connect(m_cardSearchButton, &QToolButton::toggled, view, refreshDetails);
         connect(proxymodel, &QAbstractItemModel::rowsInserted, view, refreshDetails, Qt::QueuedConnection);
         connect(proxymodel, &QAbstractItemModel::modelReset, view, refreshDetails, Qt::QueuedConnection);
         refreshDetails();
-        auto* content = new QVBoxLayout();
-        content->setContentsMargins(0, 0, 0, 0);
-        content->addWidget(m_cardSearch, 0, Qt::AlignLeft);
-        content->addWidget(view, 1);
-        ui->horizontalLayout->addLayout(content);
+        ui->horizontalLayout->addWidget(view);
     }
     // The cat background
     {
@@ -588,10 +512,6 @@ void MainWindow::retranslateUi()
 
     ui->retranslateUi(this);
     m_downloads->retranslate();
-    m_cardSearch->setPlaceholderText(tr("Search instances and shortcuts"));
-    m_cardSearchButton->setText(tr("Search"));
-    m_cardSearchButton->setToolTip(m_cardSearch->placeholderText());
-    m_cardSearchButton->setAccessibleName(m_cardSearch->placeholderText());
     updateInstancePlayTime();
 
     MinecraftAccountPtr defaultAccount = APPLICATION->accounts()->defaultAccount();
@@ -1456,9 +1376,8 @@ void MainWindow::setSelectedInstanceById(const QString& id)
         return;
     const QModelIndex index = APPLICATION->instances()->getInstanceIndexById(id);
     if (index.isValid()) {
-        const auto* search = static_cast<QSortFilterProxyModel*>(view->model());
-        const auto* cards = static_cast<QConcatenateTablesProxyModel*>(search->sourceModel());
-        const auto selectionIndex = search->mapFromSource(cards->mapFromSource(proxymodel->mapFromSource(index)));
+        const auto* cards = static_cast<QConcatenateTablesProxyModel*>(view->model());
+        const auto selectionIndex = cards->mapFromSource(proxymodel->mapFromSource(index));
         view->selectionModel()->setCurrentIndex(selectionIndex, QItemSelectionModel::ClearAndSelect);
         updateStatusCenter();
     }

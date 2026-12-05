@@ -66,7 +66,6 @@ namespace ModPlatform {
 struct IndexedVersion;
 }
 class QuickPlayModel;
-class QLineEdit;
 namespace Ui {
 class MainWindow;
 }
@@ -276,8 +275,6 @@ class MainWindow : public QMainWindow {
     QString m_selectedShortcut;
     QMetaObject::Connection m_shortcutRunningConnection;
     QMenu* m_instanceLaunchMenu = nullptr;
-    QLineEdit* m_cardSearch = nullptr;
-    QToolButton* m_cardSearchButton = nullptr;
     QLabel* m_instancePlayTime = nullptr;
     void updateInstancePlayTime();
 

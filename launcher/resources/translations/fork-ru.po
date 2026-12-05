@@ -688,10 +688,6 @@ msgid "Change the selected shortcut's icon."
 msgstr "Изменить значок выбранного ярлыка."
 
 msgctxt "MainWindow"
-msgid "Search instances and shortcuts"
-msgstr "Поиск сборок и ярлыков"
-
-msgctxt "MainWindow"
 msgid "Play time: %1"
 msgstr "Время игры: %1"
 
@@ -835,7 +831,7 @@ msgctxt "ManagedPackPage"
 msgid "Before updating the modpack"
 msgstr "Перед обновлением модпака"
 
-msgctxt "MainWindow"
+msgctxt "PageContainer"
 msgid "Search"
 msgstr "Поиск"
 

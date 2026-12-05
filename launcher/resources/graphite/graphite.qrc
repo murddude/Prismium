@@ -33,7 +33,6 @@
         <file>scalable/language.svg</file>
         <file>scalable/launch.svg</file>
         <file>scalable/launcher.svg</file>
-        <file>scalable/launcher-search.svg</file>
         <file>scalable/loadermods.svg</file>
         <file>scalable/log.svg</file>
         <file>scalable/matrix.svg</file>
@@ -81,7 +80,6 @@
         <file alias="scalable/document-save.svg">scalable/resourcepacks.svg</file>
         <file alias="scalable/edit-copy.svg">scalable/copy.svg</file>
         <file alias="scalable/edit-delete.svg">scalable/delete.svg</file>
-        <file alias="scalable/edit-find.svg">scalable/launcher-search.svg</file>
         <file alias="scalable/edit-rename.svg">scalable/rename.svg</file>
         <file alias="scalable/emblem-favorite.svg">scalable/star.svg</file>
         <file alias="scalable/folder.svg">scalable/viewfolder.svg</file>

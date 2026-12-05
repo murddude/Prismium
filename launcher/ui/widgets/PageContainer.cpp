@@ -212,7 +212,10 @@ void PageContainer::enableSearch()
     m_searchButton = new QToolButton(this);
     m_searchButton->setObjectName("settingsSearchButton");
     m_searchButton->setCheckable(true);
-    m_searchButton->setIcon(QIcon::fromTheme("launcher-search", QIcon::fromTheme("edit-find")));
+    const auto searchIcon = QIcon::fromTheme("edit-find");
+    m_searchButton->setIcon(searchIcon);
+    if (searchIcon.isNull())
+        m_searchButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
     m_search = new QLineEdit(this);
     m_search->setObjectName("settingsSearch");
     m_search->setClearButtonEnabled(true);
@@ -251,6 +254,7 @@ void PageContainer::retranslate()
 {
     if (m_search) {
         m_search->setPlaceholderText(tr("Search settings"));
+        m_searchButton->setText(tr("Search"));
         m_searchButton->setToolTip(m_search->placeholderText());
         m_searchButton->setAccessibleName(m_search->placeholderText());
     }
