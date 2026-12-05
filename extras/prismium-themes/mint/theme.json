@@ -1,0 +1,21 @@
+{
+    "name": "Prismium Mint",
+    "widgets": "Fusion",
+    "colors": {
+        "Window": "#151F29",
+        "WindowText": "#E1F3F4",
+        "Base": "#1C2934",
+        "AlternateBase": "#223440",
+        "Text": "#E1F3F4",
+        "Button": "#29404B",
+        "ButtonText": "#E1F3F4",
+        "BrightText": "#F4FFFF",
+        "Link": "#74E3CD",
+        "Highlight": "#2B6265",
+        "HighlightedText": "#F4FFFF",
+        "ToolTipBase": "#263D48",
+        "ToolTipText": "#F4FFFF",
+        "fadeAmount": 0.48,
+        "fadeColor": "#151F29"
+    }
+}

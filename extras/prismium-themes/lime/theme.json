@@ -1,0 +1,21 @@
+{
+    "name": "Prismium Lime",
+    "widgets": "Fusion",
+    "colors": {
+        "Window": "#1B1D1D",
+        "WindowText": "#EAF0E4",
+        "Base": "#242727",
+        "AlternateBase": "#2A2E2C",
+        "Text": "#EAF0E4",
+        "Button": "#323732",
+        "ButtonText": "#EAF0E4",
+        "BrightText": "#F7FFE8",
+        "Link": "#C3E66E",
+        "Highlight": "#485634",
+        "HighlightedText": "#F7FFE8",
+        "ToolTipBase": "#353E30",
+        "ToolTipText": "#F7FFE8",
+        "fadeAmount": 0.48,
+        "fadeColor": "#1B1D1D"
+    }
+}

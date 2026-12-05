@@ -1,0 +1,21 @@
+{
+    "name": "Prismium Copper",
+    "widgets": "Fusion",
+    "colors": {
+        "Window": "#221B27",
+        "WindowText": "#F4E3D8",
+        "Base": "#2C2334",
+        "AlternateBase": "#362A40",
+        "Text": "#F4E3D8",
+        "Button": "#413047",
+        "ButtonText": "#F4E3D8",
+        "BrightText": "#FFF3E7",
+        "Link": "#F2AB76",
+        "Highlight": "#674254",
+        "HighlightedText": "#FFF3E7",
+        "ToolTipBase": "#462F45",
+        "ToolTipText": "#FFF3E7",
+        "fadeAmount": 0.48,
+        "fadeColor": "#221B27"
+    }
+}

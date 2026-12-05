@@ -1,0 +1,21 @@
+{
+    "name": "Prismium Cobalt",
+    "widgets": "Fusion",
+    "colors": {
+        "Window": "#151E2B",
+        "WindowText": "#E1EBF7",
+        "Base": "#1C283B",
+        "AlternateBase": "#23324A",
+        "Text": "#E1EBF7",
+        "Button": "#2D405D",
+        "ButtonText": "#E1EBF7",
+        "BrightText": "#F4F8FF",
+        "Link": "#A2C0F1",
+        "Highlight": "#36547C",
+        "HighlightedText": "#F4F8FF",
+        "ToolTipBase": "#293C56",
+        "ToolTipText": "#F4F8FF",
+        "fadeAmount": 0.48,
+        "fadeColor": "#151E2B"
+    }
+}

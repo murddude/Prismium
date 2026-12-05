@@ -203,5 +203,13 @@
         <file alias="themes/Kanagawa/resources/.keep">../../extras/kanagawa/resources/.keep</file>
         <file alias="themes/Kanagawa/theme.json">../../extras/kanagawa/theme.json</file>
         <file alias="themes/Kanagawa/themeStyle.css">../../extras/kanagawa/themeStyle.css</file>
+        <file alias="themes/Prismium Mint/theme.json">../../extras/prismium-themes/mint/theme.json</file>
+        <file alias="themes/Prismium Mint/themeStyle.css">../../extras/prismium-themes/themeStyle.css</file>
+        <file alias="themes/Prismium Copper/theme.json">../../extras/prismium-themes/copper/theme.json</file>
+        <file alias="themes/Prismium Copper/themeStyle.css">../../extras/prismium-themes/themeStyle.css</file>
+        <file alias="themes/Prismium Lime/theme.json">../../extras/prismium-themes/lime/theme.json</file>
+        <file alias="themes/Prismium Lime/themeStyle.css">../../extras/prismium-themes/themeStyle.css</file>
+        <file alias="themes/Prismium Cobalt/theme.json">../../extras/prismium-themes/cobalt/theme.json</file>
+        <file alias="themes/Prismium Cobalt/themeStyle.css">../../extras/prismium-themes/themeStyle.css</file>
     </qresource>
 </RCC>

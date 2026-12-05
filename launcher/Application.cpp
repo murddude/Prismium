@@ -651,7 +651,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
 
     // Seed the bundled themes without replacing the user's installed copies.
-    for (const auto& pack : {QStringLiteral("iconthemes/Ore UI"), QStringLiteral("themes/Kanagawa")}) {
+    const QStringList bundledAppearance{
+        "iconthemes/Ore UI", "themes/Kanagawa", "themes/Prismium Mint", "themes/Prismium Copper", "themes/Prismium Lime", "themes/Prismium Cobalt"
+    };
+    for (const auto& pack : bundledAppearance) {
         if (QFileInfo::exists(pack))
             continue;
         const QDir source(":/fork-appearance/" + pack);
