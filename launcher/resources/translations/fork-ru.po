@@ -740,16 +740,32 @@ msgid "Custom Appearance"
 msgstr "Своё оформление"
 
 msgctxt "AppearanceWidget"
-msgid "Copper Attic"
-msgstr "Медный чердак"
+msgid "Copper"
+msgstr "Медный"
 
 msgctxt "AppearanceWidget"
 msgid "Original"
 msgstr "Оригинал"
 
 msgctxt "AppearanceWidget"
-msgid "Night Wave"
-msgstr "Ночная волна"
+msgid "Night"
+msgstr "Ночная"
+
+msgctxt "AppearanceWidget"
+msgid "Save as Preset…"
+msgstr "Сохранить как пресет…"
+
+msgctxt "AppearanceWidget"
+msgid "Save Appearance Preset"
+msgstr "Сохранение пресета оформления"
+
+msgctxt "AppearanceWidget"
+msgid "Preset name:"
+msgstr "Название пресета:"
+
+msgctxt "AppearanceWidget"
+msgid "A preset with this name already exists."
+msgstr "Пресет с таким названием уже есть."
 
 msgctxt "Java::InstallDialog"
 msgid "Java download failed: %1"

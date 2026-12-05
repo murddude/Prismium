@@ -41,8 +41,15 @@
 #include <QFile>
 #include <QFontDatabase>
 #include <QGraphicsOpacityEffect>
+#include <QInputDialog>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMessageBox>
 #include <QSettings>
 #include <QSignalBlocker>
+#include <iterator>
+#include <utility>
 #include "LauncherFonts.h"
 #include "BuildConfig.h"
 #include "ui/themes/ITheme.h"
@@ -91,11 +98,31 @@ constexpr AppearancePreset appearancePresets[]{
     { QT_TRANSLATE_NOOP("AppearanceWidget", "Classic"), "Windows", "multimc", "original", "Iosevka Nerd Font", "", true,
       ":/icons/multimc/22x22/settings.png" },
     { "Prismium", "Prismium Lime", "Ore UI", "lime", "Minecraft", "kitteh", false },
-    { QT_TRANSLATE_NOOP("AppearanceWidget", "Copper Attic"), "Prismium Copper", "graphite", "copper", "Noto Serif", "rory", false },
+    { QT_TRANSLATE_NOOP("AppearanceWidget", "Copper"), "Prismium Copper", "graphite", "copper", "Noto Serif", "rory", false,
+      ":/icons/graphite/scalable/resourcepacks.svg" },
     { QT_TRANSLATE_NOOP("AppearanceWidget", "Original"), "dark", "pe_colored", "original", "", "kitteh", false, nullptr, &rightGroupedLayout },
-    { QT_TRANSLATE_NOOP("AppearanceWidget", "Night Wave"), "Kanagawa", "flat_white", "lime", "Open Sans ExtraBold", "kitteh", false, nullptr,
-      &rightGroupedLayout },
+    { QT_TRANSLATE_NOOP("AppearanceWidget", "Night"), "Kanagawa", "flat_white", "lime", "Open Sans ExtraBold", "kitteh", false,
+      ":/icons/flat_white/scalable/cat.svg", &rightGroupedLayout },
 };
+constexpr int builtInPresetCount = std::size(appearancePresets);
+
+QJsonArray savedAppearancePresets()
+{
+    const auto json = APPLICATION->settings()->get("AppearancePresets").toString().toUtf8();
+    return QJsonDocument::fromJson(json).array();
+}
+
+QString catFitMode(int index)
+{
+    switch (index) {
+        case 0:
+            return QStringLiteral("fit");
+        case 1:
+            return QStringLiteral("fill");
+        default:
+            return QStringLiteral("strech");
+    }
+}
 
 QIcon iconThemePreview(const IconTheme& theme)
 {
@@ -145,6 +172,7 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
         m_ui->presetLabel->hide();
         m_ui->presetComboBox->hide();
         m_ui->applyPresetButton->hide();
+        m_ui->savePresetButton->hide();
         m_ui->catPackLabel->hide();
         m_ui->catPackComboBox->hide();
         m_ui->catPackFolder->hide();
@@ -187,6 +215,7 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
             [] { DesktopServices::openPath(APPLICATION->themeManager()->getCatPacksFolder().path()); });
     connect(m_ui->reloadThemesButton, &QPushButton::pressed, this, &AppearanceWidget::loadThemeSettings);
     connect(m_ui->applyPresetButton, &QPushButton::clicked, this, &AppearanceWidget::applyAppearancePreset);
+    connect(m_ui->savePresetButton, &QPushButton::clicked, this, &AppearanceWidget::saveAppearancePreset);
     connect(m_ui->presetComboBox, &QComboBox::currentIndexChanged, this, [this](int index) {
         m_ui->applyPresetButton->setEnabled(index >= 0);
     });
@@ -197,6 +226,8 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->instanceViewMode, &QComboBox::currentIndexChanged, this, &AppearanceWidget::syncAppearancePreset);
     connect(m_ui->showInstanceDetails, &QCheckBox::toggled, this, &AppearanceWidget::syncAppearancePreset);
     connect(m_ui->showInstanceToolbarPlayTime, &QCheckBox::toggled, this, &AppearanceWidget::syncAppearancePreset);
+    connect(m_ui->consoleFont, &QFontComboBox::currentFontChanged, this, &AppearanceWidget::syncAppearancePreset);
+    connect(m_ui->fontSizeBox, &QSpinBox::valueChanged, this, &AppearanceWidget::syncAppearancePreset);
 }
 
 AppearanceWidget::~AppearanceWidget()
@@ -223,8 +254,7 @@ void AppearanceWidget::applySettings()
         settings->set("ShowInstanceToolbarPlayTime", m_ui->showInstanceToolbarPlayTime->isChecked());
         settings->set("LauncherFont", m_useSystemFont ? QString() : m_ui->launcherFont->currentFont().family());
     }
-    auto catFit = m_ui->catFitComboBox->currentIndex();
-    settings->set("CatFit", catFit == 0 ? "fit" : catFit == 1 ? "fill" : "strech");
+    settings->set("CatFit", catFitMode(m_ui->catFitComboBox->currentIndex()));
 }
 
 void AppearanceWidget::loadSettings()
@@ -272,7 +302,92 @@ void AppearanceWidget::loadAppearancePresets()
                                                 : Application::logoForId(QString::fromLatin1(preset.logo));
         m_ui->presetComboBox->addItem(preview, tr(preset.name));
     }
+    for (const auto& entry : savedAppearancePresets()) {
+        const auto preset = entry.toObject();
+        const auto name = preset.value("name").toString();
+        const auto appearance = preset.value("appearance").toObject().toVariantMap();
+        if (!name.isEmpty() && !appearance.isEmpty())
+            m_ui->presetComboBox->addItem(Application::logoForId(appearance.value("LauncherLogo").toString()), name, appearance);
+    }
     syncAppearancePreset();
+}
+
+QVariantMap AppearanceWidget::currentAppearance() const
+{
+    auto* settings = APPLICATION->settings();
+    const bool catEnabled = m_ui->enableCatCheckBox->isChecked();
+    return {
+        { "ApplicationTheme", m_ui->widgetStyleComboBox->currentData() },
+        { "IconTheme", m_ui->iconsComboBox->currentData() },
+        { "LauncherLogo", m_ui->launcherLogoComboBox->currentData() },
+        { "LauncherFont", m_useSystemFont ? QString() : m_ui->launcherFont->currentFont().family() },
+        { "ConsoleFont", m_ui->consoleFont->currentFont().family() },
+        { "ConsoleFontSize", m_ui->fontSizeBox->value() },
+        { "BackgroundCat", m_ui->catPackComboBox->currentData() },
+        { "EnableCat", catEnabled },
+        { "TheCat", catEnabled && settings->get("TheCat").toBool() },
+        { "CatFit", catFitMode(m_ui->catFitComboBox->currentIndex()) },
+        { "CatOpacity", m_ui->catOpacitySlider->value() },
+        { "MenuBarInsteadOfToolBar", settings->get("MenuBarInsteadOfToolBar").toBool() },
+        { "InstanceToolbarSide", settings->get("InstanceToolbarSide").toString() },
+        { "InstanceViewMode", m_ui->instanceViewMode->currentIndex() == 1 ? QStringLiteral("Floating") : QStringLiteral("Grouped") },
+        { "ShowInstanceDetails", m_ui->showInstanceDetails->isChecked() },
+        { "ShowInstanceGroupBackground", m_ui->showInstanceGroupBackground->isChecked() },
+        { "ShowInstanceToolbarPlayTime", m_ui->showInstanceToolbarPlayTime->isChecked() },
+        { "StatusBarVisible", settings->get("StatusBarVisible").toBool() },
+    };
+}
+
+void AppearanceWidget::saveAppearancePreset()
+{
+    bool accepted = false;
+    const auto title = tr("Save Appearance Preset");
+    const auto name = QInputDialog::getText(this, title, tr("Preset name:"), QLineEdit::Normal, {}, &accepted).trimmed();
+    if (!accepted || name.isEmpty())
+        return;
+    if (m_ui->presetComboBox->findText(name, Qt::MatchFixedString) >= 0) {
+        QMessageBox::information(this, title, tr("A preset with this name already exists."));
+        return;
+    }
+
+    auto presets = savedAppearancePresets();
+    presets.append(QJsonObject{ { "name", name }, { "appearance", QJsonObject::fromVariantMap(currentAppearance()) } });
+    APPLICATION->settings()->set("AppearancePresets", QString::fromUtf8(QJsonDocument(presets).toJson(QJsonDocument::Compact)));
+    loadAppearancePresets();
+    m_ui->presetComboBox->setCurrentIndex(m_ui->presetComboBox->count() - 1);
+}
+
+void AppearanceWidget::applySavedAppearance(const QVariantMap& appearance)
+{
+    auto* settings = APPLICATION->settings();
+    const auto current = currentAppearance();
+    auto available = appearance;
+    for (const auto& [key, combo] : { std::pair{ "ApplicationTheme", m_ui->widgetStyleComboBox },
+                                      std::pair{ "IconTheme", m_ui->iconsComboBox },
+                                      std::pair{ "BackgroundCat", m_ui->catPackComboBox },
+                                      std::pair{ "LauncherLogo", m_ui->launcherLogoComboBox } }) {
+        if (combo->findData(available.value(key)) < 0)
+            available.remove(key);
+    }
+    LauncherFonts::loadFolder();
+    for (const auto* key : { "LauncherFont", "ConsoleFont" }) {
+        const auto family = available.value(key).toString();
+        if (!family.isEmpty() && !QFontDatabase::hasFamily(family))
+            available.remove(key);
+    }
+    for (auto it = available.cbegin(); it != available.cend(); ++it) {
+        if (current.contains(it.key()))
+            settings->set(it.key(), it.value());
+    }
+
+    m_ui->launcherLogoComboBox->setCurrentIndex(m_ui->launcherLogoComboBox->findData(settings->get("LauncherLogo")));
+    loadSettings();
+    loadThemeSettings();
+    APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+    updateConsolePreview();
+    updateCatPreview();
+    syncAppearancePreset();
+    emit APPLICATION->globalSettingsApplied();
 }
 
 void AppearanceWidget::syncAppearancePreset()
@@ -280,10 +395,25 @@ void AppearanceWidget::syncAppearancePreset()
     if (m_themesOnly)
         return;
 
+    if (m_ui->presetComboBox->count() > builtInPresetCount) {
+        const auto current = QJsonObject::fromVariantMap(currentAppearance());
+        const int selected = m_ui->presetComboBox->currentIndex();
+        if (selected >= builtInPresetCount &&
+            QJsonObject::fromVariantMap(m_ui->presetComboBox->itemData(selected).toMap()) == current)
+            return;
+        for (int i = builtInPresetCount; i < m_ui->presetComboBox->count(); ++i) {
+            if (QJsonObject::fromVariantMap(m_ui->presetComboBox->itemData(i).toMap()) == current) {
+                m_ui->presetComboBox->setCurrentIndex(i);
+                m_ui->applyPresetButton->setEnabled(true);
+                return;
+            }
+        }
+    }
+
     auto* settings = APPLICATION->settings();
     const auto fontFamily = m_useSystemFont ? QString() : m_ui->launcherFont->currentFont().family();
     const auto background = m_ui->catPackComboBox->currentData().toString();
-    for (int i = 0; i < m_ui->presetComboBox->count(); ++i) {
+    for (int i = 0; i < qMin(builtInPresetCount, m_ui->presetComboBox->count()); ++i) {
         const auto& preset = appearancePresets[i];
         const bool sameBackground =
             !*preset.background || (background == QString::fromLatin1(preset.background) && m_ui->enableCatCheckBox->isChecked() &&
@@ -315,6 +445,10 @@ void AppearanceWidget::applyAppearancePreset()
     const int selected = m_ui->presetComboBox->currentIndex();
     if (selected < 0)
         return;
+    if (selected >= builtInPresetCount) {
+        applySavedAppearance(m_ui->presetComboBox->itemData(selected).toMap());
+        return;
+    }
     const auto& preset = appearancePresets[selected];
     auto* settings = APPLICATION->settings();
     auto* themeManager = APPLICATION->themeManager();

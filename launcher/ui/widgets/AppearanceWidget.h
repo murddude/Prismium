@@ -23,6 +23,7 @@
 
 #include <translations/TranslationsModel.h>
 #include <QTextCursor>
+#include <QVariant>
 
 class QTextCharFormat;
 class SettingsObject;
@@ -47,6 +48,9 @@ class AppearanceWidget : public QWidget {
     void loadAppearancePresets();
     void syncAppearancePreset();
     void applyAppearancePreset();
+    void saveAppearancePreset();
+    QVariantMap currentAppearance() const;
+    void applySavedAppearance(const QVariantMap& appearance);
     void applyIconTheme(int index);
     void applyWidgetTheme(int index);
     void applyCatTheme(int index);
