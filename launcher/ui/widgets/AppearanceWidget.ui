@@ -27,39 +27,32 @@
      </property>
      <layout class="QVBoxLayout" name="verticalLayout_2">
       <item>
-       <widget class="QWidget" name="presetsRow" native="true">
-        <layout class="QHBoxLayout" name="presetsLayout">
-         <property name="leftMargin"><number>0</number></property>
-         <property name="topMargin"><number>0</number></property>
-         <property name="rightMargin"><number>0</number></property>
-         <property name="bottomMargin"><number>0</number></property>
-         <item>
-          <widget class="QLabel" name="presetLabel">
-           <property name="text"><string>Appearance Preset:</string></property>
-           <property name="buddy"><cstring>presetComboBox</cstring></property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QComboBox" name="presetComboBox">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="applyPresetButton">
-           <property name="text"><string>Apply Preset</string></property>
-          </widget>
-         </item>
-        </layout>
-       </widget>
-      </item>
-      <item>
        <layout class="QGridLayout" name="gridLayout">
-        <item row="2" column="3">
+        <item row="0" column="0">
+         <widget class="QLabel" name="presetLabel">
+          <property name="text">
+           <string>Appearance Preset:</string>
+          </property>
+          <property name="buddy">
+           <cstring>presetComboBox</cstring>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="2">
+         <widget class="QComboBox" name="presetComboBox">
+          <property name="placeholderText">
+           <string>Custom Appearance</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="3">
+         <widget class="QPushButton" name="applyPresetButton">
+          <property name="text">
+           <string>Apply Preset</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="3">
          <widget class="QPushButton" name="catPackFolder">
           <property name="toolTip">
            <string>View cat packs folder.</string>
@@ -69,7 +62,7 @@
           </property>
          </widget>
         </item>
-        <item row="0" column="3">
+        <item row="1" column="3">
          <widget class="QPushButton" name="widgetStyleFolder">
           <property name="toolTip">
            <string>View widget themes folder.</string>
@@ -79,7 +72,7 @@
           </property>
          </widget>
         </item>
-        <item row="1" column="3">
+        <item row="2" column="3">
          <widget class="QPushButton" name="iconsFolder">
           <property name="toolTip">
            <string>View icon themes folder.</string>
@@ -89,7 +82,7 @@
           </property>
          </widget>
         </item>
-        <item row="2" column="0">
+        <item row="3" column="0">
          <widget class="QLabel" name="catPackLabel">
           <property name="text">
            <string>&amp;Cat Pack:</string>
@@ -99,10 +92,10 @@
           </property>
          </widget>
         </item>
-        <item row="2" column="2">
+        <item row="3" column="2">
          <widget class="QComboBox" name="catPackComboBox"/>
         </item>
-        <item row="1" column="2">
+        <item row="2" column="2">
          <widget class="QComboBox" name="iconsComboBox">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
@@ -115,7 +108,7 @@
           </property>
          </widget>
         </item>
-        <item row="0" column="2">
+        <item row="1" column="2">
          <widget class="QComboBox" name="widgetStyleComboBox">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
@@ -128,7 +121,7 @@
           </property>
          </widget>
         </item>
-        <item row="3" column="0">
+        <item row="4" column="0">
          <widget class="QLabel" name="launcherLogoLabel">
           <property name="text">
            <string>Launcher Icon:</string>
@@ -138,7 +131,7 @@
           </property>
          </widget>
         </item>
-        <item row="3" column="2">
+        <item row="4" column="2">
          <widget class="QComboBox" name="launcherLogoComboBox">
           <property name="iconSize">
            <size>
@@ -148,7 +141,7 @@
           </property>
          </widget>
         </item>
-        <item row="4" column="2">
+        <item row="5" column="2">
          <widget class="QPushButton" name="reloadThemesButton">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
@@ -161,7 +154,7 @@
           </property>
          </widget>
         </item>
-        <item row="0" column="0">
+        <item row="1" column="0">
          <widget class="QLabel" name="widgetStyleLabel">
           <property name="text">
            <string>Theme:</string>
@@ -171,7 +164,7 @@
           </property>
          </widget>
         </item>
-        <item row="1" column="0">
+        <item row="2" column="0">
          <widget class="QLabel" name="iconsLabel">
           <property name="text">
            <string>&amp;Icons:</string>

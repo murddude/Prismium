@@ -60,15 +60,27 @@ struct AppearancePreset {
     const char* fontFamily;
     const char* background;
     bool menuBar;
+    const char* previewPath = nullptr;
+
+    QString themeId() const
+    {
+        const auto id = QString::fromLatin1(theme);
+        return APPLICATION->themeManager()->isValidApplicationTheme(id) ? id : QStringLiteral("bright");
+    }
+
+    QString availableFont() const
+    {
+        const auto family = QString::fromLatin1(fontFamily);
+        if (family.isEmpty() || QFontDatabase::hasFamily(family))
+            return family;
+        return menuBar ? QFontDatabase::systemFont(QFontDatabase::FixedFont).family() : QString();
+    }
 };
 
 constexpr AppearancePreset appearancePresets[]{
-    { QT_TRANSLATE_NOOP("AppearanceWidget", "Classic"), "Windows", "multimc", "original", "Iosevka Nerd Font", "", true },
-    { QT_TRANSLATE_NOOP("AppearanceWidget", "Green Terminal"), "Prismium Lime", "multimc", "lime", "Iosevka Nerd Font", "Prismium CRT Cat", true },
-    { "Prismium Lime", "Prismium Lime", "Ore UI", "lime", "Minecraft", "kitteh", false },
-    { "Prismium Mint", "Prismium Mint", "Ore UI", "mint", "", "kitteh", false },
-    { "Prismium Copper", "Prismium Copper", "graphite", "copper", "", "kitteh", false },
-    { "Prismium Cobalt", "Prismium Cobalt", "graphite", "cobalt", "", "kitteh", false },
+    { QT_TRANSLATE_NOOP("AppearanceWidget", "Classic"), "Windows", "multimc", "original", "Iosevka Nerd Font", "", true,
+      ":/icons/multimc/22x22/settings.png" },
+    { "Prismium", "Prismium Lime", "Ore UI", "lime", "Minecraft", "kitteh", false },
 };
 
 QIcon iconThemePreview(const IconTheme& theme)
@@ -107,6 +119,7 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(logoPicker, &QComboBox::activated, this, [logoPicker] {
         APPLICATION->settings()->set("LauncherLogo", logoPicker->currentData());
     });
+    connect(logoPicker, &QComboBox::activated, this, &AppearanceWidget::syncAppearancePreset);
 
     connect(m_ui->enableCatCheckBox, &QCheckBox::toggled, m_ui->catSettingsBox, &QWidget::setEnabled);
 
@@ -115,7 +128,9 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     m_defaultFormat = QTextCharFormat(m_ui->consolePreview->currentCharFormat());
 
     if (themesOnly) {
-        m_ui->presetsRow->hide();
+        m_ui->presetLabel->hide();
+        m_ui->presetComboBox->hide();
+        m_ui->applyPresetButton->hide();
         m_ui->catPackLabel->hide();
         m_ui->catPackComboBox->hide();
         m_ui->catPackFolder->hide();
@@ -132,10 +147,14 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
         updateCatPreview();
     }
 
-    connect(m_ui->launcherFont, &QFontComboBox::currentFontChanged, this, [this] { m_useSystemFont = false; });
+    connect(m_ui->launcherFont, &QFontComboBox::currentFontChanged, this, [this] {
+        m_useSystemFont = false;
+        syncAppearancePreset();
+    });
     connect(m_ui->resetFont, &QPushButton::clicked, this, [this] {
         m_ui->launcherFont->setCurrentFont(APPLICATION->systemUiFont());
         m_useSystemFont = true;
+        syncAppearancePreset();
     });
     connect(m_ui->fontsFolder, &QPushButton::clicked, this, [] { DesktopServices::openPath(LauncherFonts::folder().absolutePath()); });
     connect(m_ui->fontSizeBox, &QSpinBox::valueChanged, this, &AppearanceWidget::updateConsolePreview);
@@ -154,6 +173,13 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
             [] { DesktopServices::openPath(APPLICATION->themeManager()->getCatPacksFolder().path()); });
     connect(m_ui->reloadThemesButton, &QPushButton::pressed, this, &AppearanceWidget::loadThemeSettings);
     connect(m_ui->applyPresetButton, &QPushButton::clicked, this, &AppearanceWidget::applyAppearancePreset);
+    connect(m_ui->presetComboBox, &QComboBox::currentIndexChanged, this, [this](int index) {
+        m_ui->applyPresetButton->setEnabled(index >= 0);
+    });
+    connect(m_ui->enableCatCheckBox, &QCheckBox::toggled, this, &AppearanceWidget::syncAppearancePreset);
+    connect(m_ui->catOpacitySlider, &QAbstractSlider::valueChanged, this, &AppearanceWidget::syncAppearancePreset);
+    connect(m_ui->catFitComboBox, &QComboBox::currentIndexChanged, this, &AppearanceWidget::syncAppearancePreset);
+    connect(m_ui->showInstanceGroupBackground, &QCheckBox::toggled, this, &AppearanceWidget::syncAppearancePreset);
 }
 
 AppearanceWidget::~AppearanceWidget()
@@ -222,12 +248,41 @@ void AppearanceWidget::retranslateUi()
 
 void AppearanceWidget::loadAppearancePresets()
 {
-    const int selected = qMax(0, m_ui->presetComboBox->currentIndex());
     m_ui->presetComboBox->clear();
     for (const auto& preset : appearancePresets) {
-        m_ui->presetComboBox->addItem(Application::logoForId(QString::fromLatin1(preset.logo)), tr(preset.name));
+        const auto preview = preset.previewPath ? QIcon(QString::fromLatin1(preset.previewPath))
+                                                : Application::logoForId(QString::fromLatin1(preset.logo));
+        m_ui->presetComboBox->addItem(preview, tr(preset.name));
     }
-    m_ui->presetComboBox->setCurrentIndex(selected);
+    syncAppearancePreset();
+}
+
+void AppearanceWidget::syncAppearancePreset()
+{
+    if (m_themesOnly)
+        return;
+
+    auto* settings = APPLICATION->settings();
+    const auto fontFamily = m_useSystemFont ? QString() : m_ui->launcherFont->currentFont().family();
+    const auto background = m_ui->catPackComboBox->currentData().toString();
+    for (int i = 0; i < m_ui->presetComboBox->count(); ++i) {
+        const auto& preset = appearancePresets[i];
+        const bool sameBackground =
+            !*preset.background || (background == QString::fromLatin1(preset.background) && m_ui->enableCatCheckBox->isChecked() &&
+                                    settings->get("TheCat").toBool() && m_ui->catOpacitySlider->value() == 100 &&
+                                    m_ui->catFitComboBox->currentIndex() == 0);
+        if (sameBackground && m_ui->widgetStyleComboBox->currentData().toString() == preset.themeId() &&
+            m_ui->iconsComboBox->currentData().toString() == QString::fromLatin1(preset.icons) &&
+            m_ui->launcherLogoComboBox->currentData().toString() == QString::fromLatin1(preset.logo) &&
+            fontFamily == preset.availableFont() && settings->get("MenuBarInsteadOfToolBar").toBool() == preset.menuBar &&
+            m_ui->showInstanceGroupBackground->isChecked() == preset.menuBar) {
+            m_ui->presetComboBox->setCurrentIndex(i);
+            m_ui->applyPresetButton->setEnabled(true);
+            return;
+        }
+    }
+    m_ui->presetComboBox->setCurrentIndex(-1);
+    m_ui->applyPresetButton->setEnabled(false);
 }
 
 void AppearanceWidget::applyAppearancePreset()
@@ -238,15 +293,10 @@ void AppearanceWidget::applyAppearancePreset()
     const auto& preset = appearancePresets[selected];
     auto* settings = APPLICATION->settings();
     auto* themeManager = APPLICATION->themeManager();
-    QString themeId = QString::fromLatin1(preset.theme);
-    if (!themeManager->isValidApplicationTheme(themeId))
-        themeId = QStringLiteral("bright");
+    const auto themeId = preset.themeId();
     const auto iconId = QString::fromLatin1(preset.icons);
     const auto logoId = QString::fromLatin1(preset.logo);
-    QString fontFamily = QString::fromLatin1(preset.fontFamily);
-    if (!fontFamily.isEmpty() && !QFontDatabase::hasFamily(fontFamily)) {
-        fontFamily = preset.menuBar ? QFontDatabase::systemFont(QFontDatabase::FixedFont).family() : QString();
-    }
+    const auto fontFamily = preset.availableFont();
 
     settings->set("ApplicationTheme", themeId);
     settings->set("IconTheme", iconId);
@@ -258,17 +308,16 @@ void AppearanceWidget::applyAppearancePreset()
     const auto background = QString::fromLatin1(preset.background);
     const int backgroundIndex = m_ui->catPackComboBox->findData(background);
     if (!background.isEmpty() && backgroundIndex >= 0) {
-        const bool fullWallpaper = background != "kitteh";
         const QSignalBlocker catBlocker(m_ui->catPackComboBox);
         settings->set("BackgroundCat", background);
         settings->set("EnableCat", true);
         settings->set("TheCat", true);
         settings->set("CatOpacity", 100);
-        settings->set("CatFit", fullWallpaper ? "fill" : "fit");
+        settings->set("CatFit", "fit");
         m_ui->catPackComboBox->setCurrentIndex(backgroundIndex);
         m_ui->enableCatCheckBox->setChecked(true);
         m_ui->catOpacitySlider->setValue(100);
-        m_ui->catFitComboBox->setCurrentIndex(fullWallpaper ? 1 : 0);
+        m_ui->catFitComboBox->setCurrentIndex(0);
     }
 
     const QSignalBlocker styleBlocker(m_ui->widgetStyleComboBox);
@@ -283,6 +332,7 @@ void AppearanceWidget::applyAppearancePreset()
     themeManager->applyCurrentlySelectedTheme();
     updateConsolePreview();
     updateCatPreview();
+    syncAppearancePreset();
     emit APPLICATION->globalSettingsApplied();
 }
 
@@ -295,6 +345,7 @@ void AppearanceWidget::applyIconTheme(int index)
         settings->set("IconTheme", newIconTheme);
         APPLICATION->themeManager()->applyCurrentlySelectedTheme();
     }
+    syncAppearancePreset();
 }
 
 void AppearanceWidget::applyWidgetTheme(int index)
@@ -308,6 +359,7 @@ void AppearanceWidget::applyWidgetTheme(int index)
     }
 
     updateConsolePreview();
+    syncAppearancePreset();
 }
 
 void AppearanceWidget::applyCatTheme(int index)
@@ -321,6 +373,7 @@ void AppearanceWidget::applyCatTheme(int index)
 
     APPLICATION->currentCatChanged(index);
     updateCatPreview();
+    syncAppearancePreset();
 }
 
 void AppearanceWidget::loadThemeSettings()
@@ -380,6 +433,7 @@ void AppearanceWidget::loadThemeSettings()
     m_ui->iconsComboBox->blockSignals(false);
     m_ui->widgetStyleComboBox->blockSignals(false);
     m_ui->catPackComboBox->blockSignals(false);
+    syncAppearancePreset();
 }
 
 void AppearanceWidget::updateConsolePreview()

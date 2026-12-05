@@ -45,6 +45,7 @@ class AppearanceWidget : public QWidget {
 
    private:
     void loadAppearancePresets();
+    void syncAppearancePreset();
     void applyAppearancePreset();
     void applyIconTheme(int index);
     void applyWidgetTheme(int index);

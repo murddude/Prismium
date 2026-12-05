@@ -740,8 +740,8 @@ msgid "Classic"
 msgstr "Классический"
 
 msgctxt "AppearanceWidget"
-msgid "Green Terminal"
-msgstr "Зелёный терминал"
+msgid "Custom Appearance"
+msgstr "Своё оформление"
 
 msgctxt "AppearanceWidget"
 msgid "System font"
