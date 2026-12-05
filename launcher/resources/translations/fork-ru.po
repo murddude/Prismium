@@ -747,6 +747,10 @@ msgctxt "AppearanceWidget"
 msgid "Original"
 msgstr "Оригинал"
 
+msgctxt "AppearanceWidget"
+msgid "Night Wave"
+msgstr "Ночная волна"
+
 msgctxt "Java::InstallDialog"
 msgid "Java download failed: %1"
 msgstr "Не удалось загрузить Java: %1"

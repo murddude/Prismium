@@ -86,13 +86,15 @@ struct AppearancePreset {
     }
 };
 
-constexpr PresetLayout originalLayout{ "Right", "Grouped", false, false, false };
+constexpr PresetLayout rightGroupedLayout{ "Right", "Grouped", false, false, false };
 constexpr AppearancePreset appearancePresets[]{
     { QT_TRANSLATE_NOOP("AppearanceWidget", "Classic"), "Windows", "multimc", "original", "Iosevka Nerd Font", "", true,
       ":/icons/multimc/22x22/settings.png" },
     { "Prismium", "Prismium Lime", "Ore UI", "lime", "Minecraft", "kitteh", false },
     { QT_TRANSLATE_NOOP("AppearanceWidget", "Copper Attic"), "Prismium Copper", "graphite", "copper", "Noto Serif", "rory", false },
-    { QT_TRANSLATE_NOOP("AppearanceWidget", "Original"), "dark", "pe_colored", "original", "", "kitteh", false, nullptr, &originalLayout },
+    { QT_TRANSLATE_NOOP("AppearanceWidget", "Original"), "dark", "pe_colored", "original", "", "kitteh", false, nullptr, &rightGroupedLayout },
+    { QT_TRANSLATE_NOOP("AppearanceWidget", "Night Wave"), "Kanagawa", "flat_white", "lime", "Open Sans ExtraBold", "kitteh", false, nullptr,
+      &rightGroupedLayout },
 };
 
 QIcon iconThemePreview(const IconTheme& theme)
