@@ -60,6 +60,8 @@ cmake --install build
 
 Workflow [Prismium Release](.github/workflows/prismium-release.yml) собирает и тестирует пакеты на трёх платформах. Публикация запускается тегом вида `prismium-v12.0.0` после успешной сборки всех пакетов. В релиз также входят исходники с подмодулями и `SHA256SUMS.txt`. Для Microsoft задайте OAuth Client ID вашего приложения в переменной репозитория `PRISMIUM_MSA_CLIENT_ID`.
 
+В уже установленной копии OAuth Client ID можно указать в **Параметры → Службы → Аутентификация Microsoft**. После сохранения перезапустите Prismium и откройте **Учётные записи**.
+
 ## Пробная сборка для Windows 11 x64
 
 После загрузки репозитория на GitHub откройте **Actions → Fork Windows x64 → Run workflow**. Сборка запускается также для тегов `fork-v*-windows-preview`. Workflow собирает проект на Windows, запускает тесты и загружает два артефакта.
