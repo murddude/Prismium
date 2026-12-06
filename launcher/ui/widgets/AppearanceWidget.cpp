@@ -89,8 +89,8 @@ struct AppearancePreset {
 
     QString themeId() const
     {
-        const auto id = QString::fromLatin1(theme);
-        return APPLICATION->themeManager()->isValidApplicationTheme(id) ? id : QString::fromLatin1(fallbackTheme);
+        const auto applicationThemeId = QString::fromLatin1(theme);
+        return APPLICATION->themeManager()->isValidApplicationTheme(applicationThemeId) ? applicationThemeId : QString::fromLatin1(fallbackTheme);
     }
 
     QString availableFont() const
