@@ -2101,6 +2101,8 @@ QString Application::getJarPath(const QString& jarFile)
     QStringList potentialPaths = {
 #if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
         FS::PathCombine(m_rootPath, "share", BuildConfig.LAUNCHER_NAME),
+#elif defined(Q_OS_MACOS)
+        FS::PathCombine(m_rootPath, "Contents", "Resources", "jars"),
 #endif
         FS::PathCombine(m_rootPath, "jars"), FS::PathCombine(applicationDirPath(), "jars"),
 #if defined(Q_OS_MACOS)

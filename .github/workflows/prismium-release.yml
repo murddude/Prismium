@@ -97,9 +97,11 @@ jobs:
           cmake --install build --config Release --prefix "$PWD/install"
           mv install/PrismLauncher.app install/Prismium.app
           app="$PWD/install/Prismium.app"
-          lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/prismlauncher"
-          test -f "$app/Contents/MacOS/jars/NewLaunch.jar"
-          codesign --sign - --deep --force --options runtime \
+          lipo "$app/Contents/MacOS/prismlauncher" -verify_arch x86_64 arm64
+          for jar in NewLaunch.jar NewLaunchLegacy.jar JavaCheck.jar; do
+            test -s "$app/Contents/Resources/jars/$jar"
+          done
+          codesign --sign - --force --options runtime \
             --entitlements program_info/AdhocSignedApp.entitlements "$app"
           codesign --verify --deep --strict "$app"
 
