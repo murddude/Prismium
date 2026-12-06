@@ -764,8 +764,8 @@ msgid "Kitten Bows"
 msgstr "Кошачьи бантики"
 
 msgctxt "AppearanceWidget"
-msgid "Save as Preset…"
-msgstr "Сохранить как пресет…"
+msgid "Save as Preset"
+msgstr "Сохранить как пресет"
 
 msgctxt "AppearanceWidget"
 msgid "Save Appearance Preset"

@@ -49,6 +49,7 @@
 #include <QJsonObject>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QSettings>
 #include <QSignalBlocker>
 #include <iterator>
@@ -394,8 +395,8 @@ void AppearanceWidget::showPresetMenu(int row, const QPoint& position)
         return;
     const auto name = m_ui->presetComboBox->itemText(row);
     const int reference = m_ui->presetComboBox->itemData(row, presetReferenceRole).toInt();
-    m_ui->presetComboBox->hidePopup();
-    auto* menu = new QMenu(this);
+    auto* presetList = m_ui->presetComboBox->view();
+    auto* menu = new QMenu(presetList->isVisible() ? presetList->window() : this);
     connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
     menu->addAction(tr("Rename Preset…"), this, [this, reference, name] { editAppearancePreset(reference, name, false); });
     menu->addAction(tr("Delete Preset…"), this, [this, reference, name] { editAppearancePreset(reference, name, true); });
@@ -405,10 +406,20 @@ void AppearanceWidget::showPresetMenu(int row, const QPoint& position)
 bool AppearanceWidget::eventFilter(QObject* watched, QEvent* event)
 {
     auto* presetList = m_ui->presetComboBox->view();
-    if (watched == presetList->viewport() && event->type() == QEvent::ContextMenu) {
-        const auto* context = static_cast<QContextMenuEvent*>(event);
-        showPresetMenu(presetList->indexAt(context->pos()).row(), context->globalPos());
-        return true;
+    if (watched == presetList->viewport()) {
+        if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonRelease) {
+            const auto* mouse = static_cast<QMouseEvent*>(event);
+            if (mouse->button() == Qt::RightButton) {
+                if (event->type() == QEvent::MouseButtonRelease)
+                    showPresetMenu(presetList->indexAt(mouse->position().toPoint()).row(), mouse->globalPosition().toPoint());
+                return true;
+            }
+        } else if (event->type() == QEvent::ContextMenu) {
+            const auto* context = static_cast<QContextMenuEvent*>(event);
+            if (context->reason() != QContextMenuEvent::Mouse)
+                showPresetMenu(presetList->currentIndex().row(), context->globalPos());
+            return true;
+        }
     }
     return QWidget::eventFilter(watched, event);
 }
