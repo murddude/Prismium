@@ -11,7 +11,7 @@
    </rect>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <layout class="QHBoxLayout" name="horizontalLayout">
+   <layout class="QVBoxLayout" name="accountsLayout">
     <property name="leftMargin">
      <number>0</number>
     </property>
@@ -43,6 +43,104 @@
       </attribute>
      </widget>
     </item>
+    <item>
+     <widget class="QGroupBox" name="accountDetails">
+      <property name="title">
+       <string>Account Details</string>
+      </property>
+      <layout class="QFormLayout" name="accountDetailsLayout">
+       <item row="0" column="0">
+        <widget class="QLabel" name="uuidLabel">
+         <property name="text">
+          <string>UUID</string>
+         </property>
+        </widget>
+       </item>
+       <item row="0" column="1">
+        <layout class="QHBoxLayout" name="profileUuidLayout">
+         <item>
+          <widget class="QLabel" name="profileUuid">
+           <property name="textInteractionFlags">
+            <set>Qt::TextInteractionFlag::TextSelectableByMouse|Qt::TextInteractionFlag::TextSelectableByKeyboard</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QToolButton" name="copyUuidButton">
+           <property name="toolTip">
+            <string>Copy UUID</string>
+           </property>
+           <property name="accessibleName">
+            <string>Copy UUID</string>
+           </property>
+           <property name="icon">
+            <iconset theme="copy"/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="profileUuidSpacer">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+       <item row="1" column="0">
+        <widget class="QLabel" name="locatorColorLabel">
+         <property name="text">
+          <string>Default Locator Bar Color</string>
+         </property>
+         <property name="toolTip">
+          <string>The server or a team can override this color in game.</string>
+         </property>
+        </widget>
+       </item>
+       <item row="1" column="1">
+        <layout class="QHBoxLayout" name="locatorColorLayout">
+         <item>
+          <widget class="QLabel" name="locatorColorSwatch">
+           <property name="minimumSize">
+            <size><width>14</width><height>14</height></size>
+           </property>
+           <property name="maximumSize">
+            <size><width>14</width><height>14</height></size>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="locatorColor">
+           <property name="textInteractionFlags">
+            <set>Qt::TextInteractionFlag::TextSelectableByMouse|Qt::TextInteractionFlag::TextSelectableByKeyboard</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QToolButton" name="copyLocatorColorButton">
+           <property name="toolTip">
+            <string>Copy Color Code</string>
+           </property>
+           <property name="accessibleName">
+            <string>Copy Color Code</string>
+           </property>
+           <property name="icon">
+            <iconset theme="copy"/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="locatorColorSpacer">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
+    </item>
    </layout>
   </widget>
   <widget class="WideBar" name="toolBar">
@@ -55,6 +153,7 @@
    <addaction name="actionAddMicrosoft"/>
    <addaction name="actionAddElyBy"/>
    <addaction name="actionAddOffline"/>
+   <addaction name="actionAddCustom"/>
    <addaction name="actionRefresh"/>
    <addaction name="actionRemove"/>
    <addaction name="actionSetDefault"/>
@@ -98,6 +197,11 @@
   <action name="actionAddElyBy">
    <property name="text">
     <string>Sign in to Ely.by</string>
+   </property>
+  </action>
+  <action name="actionAddCustom">
+   <property name="text">
+    <string>Add custom account</string>
    </property>
   </action>
   <action name="actionRefresh">

@@ -212,5 +212,8 @@
         <file alias="themes/Prismium Cobalt/themeStyle.css">../../extras/prismium-themes/themeStyle.css</file>
         <file alias="themes/Prismium Pink/theme.json">../../extras/prismium-themes/pink/theme.json</file>
         <file alias="themes/Prismium Pink/themeStyle.css">../../extras/prismium-themes/pink/themeStyle.css</file>
+        <file alias="themes/Nord-Polar-Night/theme.json">../../extras/windows-appearance/themes/Nord-Polar-Night/theme.json</file>
+        <file alias="themes/Nord-Polar-Night/theme.json.license">../../extras/windows-appearance/themes/Nord-Polar-Night/theme.json.license</file>
+        <file alias="themes/Nord-Polar-Night/themeStyle.css">../../extras/windows-appearance/themes/Nord-Polar-Night/themeStyle.css</file>
     </qresource>
 </RCC>

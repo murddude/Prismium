@@ -89,10 +89,11 @@ MinecraftAccountPtr MinecraftAccount::createOffline(const QString& username)
     return account;
 }
 
-MinecraftAccountPtr MinecraftAccount::createBlankElyBy()
+MinecraftAccountPtr MinecraftAccount::createBlankExternal(const QString& customServer)
 {
     auto account = makeShared<MinecraftAccount>();
-    account->data.type = AccountType::ElyBy;
+    account->data.type = customServer.isEmpty() ? AccountType::ElyBy : AccountType::Custom;
+    account->data.customAuthServer = customServer;
     return account;
 }
 
@@ -132,9 +133,9 @@ shared_qobject_ptr<AuthFlow> MinecraftAccount::login(bool useDeviceCode)
     return m_currentTask;
 }
 
-shared_qobject_ptr<AuthFlow> MinecraftAccount::loginElyBy(QString login, QString password)
+shared_qobject_ptr<AuthFlow> MinecraftAccount::loginExternal(QString login, QString password)
 {
-    Q_ASSERT(accountType() == AccountType::ElyBy && !m_currentTask);
+    Q_ASSERT(usesExternalAuth() && !m_currentTask);
     m_currentTask.reset(new AuthFlow(&data, AuthFlow::Action::Login, std::move(login), std::move(password)));
     connect(m_currentTask.get(), &Task::succeeded, this, &MinecraftAccount::authSucceeded);
     connect(m_currentTask.get(), &Task::failed, this, &MinecraftAccount::authFailed);
@@ -269,7 +270,9 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
         session->uuid = uuidFromUsername(session->player_name).toString(QUuid::Id128);
     // 'legacy' or 'mojang', depending on account type
     session->user_type = typeString();
-    session->elyBy = data.type == AccountType::ElyBy && session->launchMode == LaunchMode::Normal;
+    session->externalAuthServer.clear();
+    if (usesExternalAuth() && session->launchMode == LaunchMode::Normal)
+        session->externalAuthServer = data.type == AccountType::ElyBy ? QStringLiteral("ely.by") : data.customAuthServer;
     if (!session->access_token.isEmpty()) {
         session->session = "token:" + data.accessToken() + ":" + data.profileId();
     } else {

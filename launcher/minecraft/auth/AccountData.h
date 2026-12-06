@@ -88,7 +88,7 @@ struct MinecraftProfile {
     Validity validity = Validity::None;
 };
 
-enum class AccountType { MSA, Offline, ElyBy };
+enum class AccountType { MSA, Offline, ElyBy, Custom };
 
 enum class AccountState { Unchecked, Offline, Working, Online, Disabled, Errored, Expired, Gone };
 
@@ -107,6 +107,7 @@ struct AccountData {
     AccountType type = AccountType::MSA;
 
     QString msaClientID;
+    QString customAuthServer;
     Token msaToken;
     Token userToken;
     Token mojangservicesToken;

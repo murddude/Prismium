@@ -289,7 +289,7 @@ QString getUniqueFile(const QString& root, const QString& file)
 
     return result;
 }
-QString SkinList::installSkin(const QString& file, const QString& name)
+QString SkinList::installSkin(const QString& file, const QString& name, QString* installedPath)
 {
     if (file.isEmpty())
         return tr("Path is empty.");
@@ -305,7 +305,11 @@ QString SkinList::installSkin(const QString& file, const QString& name)
 
     QString target = getUniqueFile(m_dir.absolutePath(), name.isEmpty() ? fileinfo.fileName() : name);
 
-    return QFile::copy(file, target) ? "" : tr("Unable to copy file");
+    if (!QFile::copy(file, target))
+        return tr("Unable to copy file");
+    if (installedPath)
+        *installedPath = target;
+    return {};
 }
 
 int SkinList::getSkinIndex(const QString& key) const

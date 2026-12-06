@@ -336,6 +336,8 @@ QVariant AccountList::data(const QModelIndex& index, int role) const
                         }
                         case AccountType::ElyBy:
                             return QStringLiteral("Ely.by");
+                        case AccountType::Custom:
+                            return tr("Custom account");
                     }
                     return tr("Unknown", "Account type");
                 }

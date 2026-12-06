@@ -38,9 +38,19 @@
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui_AccountListPage.h"
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+#include <QApplication>
+#include <QClipboard>
+#include <QColor>
 #include <QItemSelectionModel>
 #include <QMenu>
 #include <QPushButton>
+#include <QRegularExpression>
+#include <QUuid>
+#include <QtEndian>
 
 #include <QDebug>
 
@@ -51,9 +61,65 @@
 
 #include "Application.h"
 
+namespace {
+QColor locatorBrightness(QColor rgb)
+{
+    constexpr float brightness = 0.9f;
+    const auto toChannel = [](float channel) { return static_cast<int>(std::lround(channel * 255.0f)); };
+    const int red = rgb.red();
+    const int green = rgb.green();
+    const int blue = rgb.blue();
+    const int peak = std::max({red, green, blue});
+    const int minimum = std::min({red, green, blue});
+    if (peak == minimum) {
+        const auto gray = toChannel(brightness);
+        return QColor(gray, gray, gray);
+    }
+
+    const float range = static_cast<float>(peak - minimum);
+    const float saturation = range / static_cast<float>(peak);
+    const float redDistance = static_cast<float>(peak - red) / range;
+    const float greenDistance = static_cast<float>(peak - green) / range;
+    const float blueDistance = static_cast<float>(peak - blue) / range;
+    float hue;
+    if (red == peak)
+        hue = blueDistance - greenDistance;
+    else if (green == peak)
+        hue = 2.0f + redDistance - blueDistance;
+    else
+        hue = 4.0f + greenDistance - redDistance;
+    hue /= 6.0f;
+    if (hue < 0.0f)
+        hue += 1.0f;
+
+    const float sector = hue * 6.0f;
+    const int index = static_cast<int>(sector);
+    const float fraction = sector - static_cast<float>(index);
+    const int high = toChannel(brightness);
+    const int low = toChannel(brightness * (1.0f - saturation));
+    const int descending = toChannel(brightness * (1.0f - saturation * fraction));
+    const int ascending = toChannel(brightness * (1.0f - saturation * (1.0f - fraction)));
+    const std::array colors{QColor(high, ascending, low), QColor(descending, high, low), QColor(low, high, ascending),
+                            QColor(low, descending, high), QColor(ascending, low, high), QColor(high, low, descending)};
+    return colors[index % 6];
+}
+
+QColor defaultLocatorColor(const QUuid& uuid)
+{
+    const auto bytes = uuid.toRfc4122();
+    const auto* data = bytes.constData();
+    // Minecraft uses Java's UUID.hashCode() as RGB and sets HSV brightness to 90%.
+    const auto hash = qFromBigEndian<quint32>(data) ^ qFromBigEndian<quint32>(data + 4) ^ qFromBigEndian<quint32>(data + 8) ^
+                      qFromBigEndian<quint32>(data + 12);
+    return locatorBrightness(QColor::fromRgb(hash & 0xffffffu));
+}
+}  // namespace
+
 AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new Ui::AccountListPage)
 {
     ui->setupUi(this);
+    connect(ui->copyUuidButton, &QToolButton::clicked, this, [this] { QApplication::clipboard()->setText(ui->profileUuid->text()); });
+    connect(ui->copyLocatorColorButton, &QToolButton::clicked, this, [this] { QApplication::clipboard()->setText(ui->locatorColor->text()); });
     ui->listView->setEmptyString(
         tr("Welcome!\n"
            "Select a sign-in option to add your account."));
@@ -141,21 +207,6 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
 
 void AccountListPage::on_actionAddOffline_triggered()
 {
-    bool hasMinecraftAccount = false;
-    for (int i = 0; i < m_accounts->count(); ++i) {
-        if (m_accounts->at(i)->ownsMinecraft()) {
-            hasMinecraftAccount = true;
-            break;
-        }
-    }
-    if (!hasMinecraftAccount) {
-        QMessageBox::warning(this, tr("Error"),
-                             tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
-                                "<br><br>"
-                                "If you have lost your account you can contact Microsoft for support."));
-        return;
-    }
-
     ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
     if (dialog.exec() != QDialog::Accepted) {
         return;
@@ -167,6 +218,15 @@ void AccountListPage::on_actionAddOffline_triggered()
         if (m_accounts->count() == 1) {
             m_accounts->setDefaultAccount(account);
         }
+    }
+}
+
+void AccountListPage::on_actionAddCustom_triggered()
+{
+    if (auto account = ElyByLoginDialog::newAccount(this, {}, true)) {
+        m_accounts->addAccount(account);
+        if (m_accounts->count() == 1)
+            m_accounts->setDefaultAccount(account);
     }
 }
 
@@ -229,12 +289,28 @@ void AccountListPage::updateButtonStates()
     bool accountIsMicrosoft = false;
     bool accountCanMoveUp = false;
     bool accountCanMoveDown = false;
+    ui->accountDetails->setVisible(hasSelection);
     if (hasSelection) {
         QModelIndex selected = selection.first();
         MinecraftAccountPtr account = selected.data(AccountList::PointerRole).value<MinecraftAccountPtr>();
         accountIsReady = !account->isActive();
         accountIsOnline = account->accountType() != AccountType::Offline;
         accountIsMicrosoft = account->accountType() == AccountType::MSA;
+
+        auto profileId = account->profileId();
+        profileId.remove(u'-');
+        static const QRegularExpression uuidPattern(QStringLiteral("^[a-fA-F0-9]{32}$"));
+        const auto uuid = uuidPattern.match(profileId).hasMatch() ? QUuid::fromRfc4122(QByteArray::fromHex(profileId.toLatin1())) : QUuid{};
+        const bool hasUuid = !uuid.isNull();
+        const auto unavailable = QStringLiteral("—");
+        const auto color = hasUuid ? defaultLocatorColor(uuid).name().toUpper() : unavailable;
+        ui->profileUuid->setText(hasUuid ? uuid.toString(QUuid::WithoutBraces) : unavailable);
+        ui->locatorColor->setText(color);
+        ui->copyUuidButton->setEnabled(hasUuid);
+        ui->copyLocatorColorButton->setEnabled(hasUuid);
+        ui->locatorColorSwatch->setVisible(hasUuid);
+        if (hasUuid)
+            ui->locatorColorSwatch->setStyleSheet(QStringLiteral("background-color: %1; border-radius: 7px;").arg(color));
 
         accountCanMoveUp = selected.row() > 0;
         int indexOfLast = m_accounts->count() - 1;

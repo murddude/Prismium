@@ -167,27 +167,18 @@ LaunchDecision LaunchController::decideLaunchMode()
         return LaunchDecision::Continue;
     }
 
-    const auto* accounts = APPLICATION->accounts();
-    MinecraftAccountPtr accountToCheck = nullptr;
-
-    if (m_accountToUse->accountType() != AccountType::Offline) {
-        accountToCheck = m_accountToUse->canLaunchWithAccount() ? m_accountToUse : nullptr;
-    } else if (const auto defaultAccount = accounts->defaultAccount(); defaultAccount && defaultAccount->ownsMinecraft()) {
-        accountToCheck = defaultAccount;
-    } else {
-        for (int i = 0; i < accounts->count(); i++) {
-            if (const auto account = accounts->at(i); account->ownsMinecraft()) {
-                accountToCheck = account;
-                break;
-            }
-        }
-    }
-
-    if (!accountToCheck) {
+    if (!m_accountToUse->canLaunchWithAccount()) {
         m_actualLaunchMode = LaunchMode::Demo;
         return LaunchDecision::Continue;
     }
 
+    if (m_accountToUse->accountType() == AccountType::Offline) {
+        // A regular launch can still download game files while using an offline identity.
+        m_actualLaunchMode = m_wantedLaunchMode;
+        return LaunchDecision::Continue;
+    }
+
+    const auto accountToCheck = m_accountToUse;
     auto state = accountToCheck->accountState();
     const bool needsRefresh =
         m_wantedLaunchMode == LaunchMode::Normal && (state == AccountState::Offline || accountToCheck->shouldRefresh());
@@ -389,16 +380,18 @@ bool LaunchController::reauthenticateAccount(const MinecraftAccountPtr& account,
         auto* accounts = APPLICATION->accounts();
         const bool isDefault = accounts->defaultAccount() == account;
         if (account->accountType() != AccountType::Offline) {
-            auto newAccount = account->accountType() == AccountType::ElyBy
-                                  ? ElyByLoginDialog::newAccount(m_parentWidget, account->profileName())
+            auto newAccount = account->usesExternalAuth()
+                                  ? ElyByLoginDialog::newAccount(m_parentWidget, account->profileName(),
+                                                                 account->accountType() == AccountType::Custom, account->customAuthServer())
                                   : MSALoginDialog::newAccount(m_parentWidget);
 
             if (newAccount != nullptr) {
-                if (account->accountType() == AccountType::ElyBy && newAccount->profileId() != account->profileId()) {
-                    QMessageBox::warning(m_parentWidget, tr("Account refresh failed"), tr("Sign in with the same Ely.by account."));
+                if (account->usesExternalAuth() && newAccount->profileId() != account->profileId()) {
+                    QMessageBox::warning(m_parentWidget, tr("Account refresh failed"), tr("Sign in with the same account."));
                     return false;
                 }
-                accounts->removeAccount(accounts->index(accounts->findAccountByProfileId(account->profileId())));
+                if (!account->usesExternalAuth())
+                    accounts->removeAccount(accounts->index(accounts->findAccountByProfileId(account->profileId())));
                 accounts->addAccount(newAccount);
 
                 if (isDefault) {

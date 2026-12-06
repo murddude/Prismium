@@ -1,5 +1,7 @@
 #include "LoginWizardPage.h"
 #include "minecraft/auth/AccountList.h"
+#include "minecraft/auth/AuthFlow.h"
+#include "ui/dialogs/ChooseOfflineNameDialog.h"
 #include "ui/dialogs/ElyByLoginDialog.h"
 #include "ui/dialogs/MSALoginDialog.h"
 #include "ui_LoginWizardPage.h"
@@ -40,6 +42,21 @@ void LoginWizardPage::on_pushButton_clicked()
 void LoginWizardPage::on_elyByButton_clicked()
 {
     completeSignIn(ElyByLoginDialog::newAccount(wizard()));
+}
+
+void LoginWizardPage::on_offlineButton_clicked()
+{
+    ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), wizard());
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    auto account = MinecraftAccount::createOffline(dialog.getUsername());
+    account->login()->start();
+    completeSignIn(account);
+}
+
+void LoginWizardPage::on_customButton_clicked()
+{
+    completeSignIn(ElyByLoginDialog::newAccount(wizard(), {}, true));
 }
 
 void LoginWizardPage::completeSignIn(const MinecraftAccountPtr& account)

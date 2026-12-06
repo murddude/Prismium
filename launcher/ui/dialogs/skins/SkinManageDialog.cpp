@@ -31,6 +31,8 @@
 #include <QMenu>
 #include <QMimeDatabase>
 #include <QPainter>
+#include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QUrl>
 
 #include "Application.h"
@@ -80,6 +82,11 @@ SkinManageDialog::SkinManageDialog(QWidget* parent, MinecraftAccountPtr acct)
     connect(contentsWidget, &QAbstractItemView::doubleClicked, this, &SkinManageDialog::activated);
 
     connect(contentsWidget->selectionModel(), &QItemSelectionModel::selectionChanged, this, &SkinManageDialog::selectionChanged);
+    connect(&m_list, &QAbstractItemModel::modelReset, this, [this, contentsWidget] {
+        const auto index = m_list.index(m_list.getSkinIndex(m_selectedSkinKey));
+        if (index.isValid())
+            contentsWidget->setCurrentIndex(index);
+    });
     connect(m_ui->listView, &QListView::customContextMenuRequested, this, &SkinManageDialog::show_context_menu);
     connect(m_ui->elytraCB, &QCheckBox::checkStateChanged, this, [this]() {
         if (m_skinPreview) {
@@ -93,7 +100,14 @@ SkinManageDialog::SkinManageDialog(QWidget* parent, MinecraftAccountPtr acct)
     m_ui->listView->setCurrentIndex(m_list.index(m_list.getSelectedAccountSkin()));
 
     m_ui->buttonBox->button(QDialogButtonBox::Cancel)->setText(tr("Cancel"));
-    m_ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("OK"));
+    auto* applyButton = m_ui->buttonBox->button(QDialogButtonBox::Ok);
+    applyButton->setText(tr("Apply Skin"));
+    applyButton->setAutoDefault(false);
+    applyButton->setDefault(false);
+    m_ui->userBtn->setEnabled(false);
+    connect(m_ui->usernameLine, &QLineEdit::textChanged, this,
+            [this](const QString& text) { m_ui->userBtn->setEnabled(!text.trimmed().isEmpty()); });
+    connect(m_ui->usernameLine, &QLineEdit::returnPressed, m_ui->userBtn, &QPushButton::click);
 
     if (m_skinPreview) {
         m_ui->skinLayout->insertWidget(0, QWidget::createWindowContainer(m_skinPreview, this));
@@ -425,12 +439,24 @@ void SkinManageDialog::on_urlBtn_clicked()
 
 void SkinManageDialog::on_userBtn_clicked()
 {
-    auto user = m_ui->urlLine->text();
+    const auto user = m_ui->usernameLine->text().trimmed();
     if (user.isEmpty()) {
         return;
     }
+    static const QRegularExpression usernamePattern(QStringLiteral("^[a-zA-Z0-9_]{1,16}$"));
+    if (!usernamePattern.match(user).hasMatch()) {
+        QMessageBox::warning(this, tr("Find Skin by Username"), tr("Enter a Minecraft Java username using letters, numbers, or underscores."));
+        return;
+    }
+
+    QTemporaryDir downloadDir;
+    if (!downloadDir.isValid()) {
+        QMessageBox::warning(this, tr("Find Skin by Username"), tr("Could not create a temporary folder for the skin."));
+        return;
+    }
+    const auto filename = user + ".png";
+    const auto path = downloadDir.filePath(filename);
     MinecraftProfile mcProfile;
-    auto path = FS::PathCombine(m_list.getDir(), user + ".png");
 
     NetJob::Ptr job{ new NetJob(tr("Download user skin"), APPLICATION->network(), 1) };
     job->setAskRetry(false);
@@ -476,24 +502,29 @@ void SkinManageDialog::on_userBtn_clicked()
     ProgressDialog dlg(this);
     dlg.execWithTask(job.get());
 
-    SkinModel s(path);
-    if (!s.isValid()) {
+    if (job->getState() == Task::State::AbortedByUser)
+        return;
+
+    QString installedPath;
+    const auto installError = job->wasSuccessful() ? m_list.installSkin(path, filename, &installedPath) : QString();
+    if (!job->wasSuccessful() || !installError.isEmpty()) {
         if (failReason.isEmpty()) {
-            failReason = tr("the skin is invalid");
+            failReason = installError.isEmpty() ? job->failReason() : installError;
         }
-        CustomMessageBox::selectable(this, tr("Username not found"),
-                                     tr("Unable to find the skin for '%1'\n because: %2.").arg(user, failReason), QMessageBox::Critical)
-            ->show();
-        QFile::remove(path);
+        QMessageBox::warning(this, tr("Find Skin by Username"), tr("Could not import the skin for %1.\n%2").arg(user, failReason));
         return;
     }
-    m_ui->urlLine->setText("");
+    SkinModel s(installedPath);
     s.setModel(mcProfile.skin.variant.toUpper() == "SLIM" ? SkinModel::SLIM : SkinModel::CLASSIC);
     s.setURL(mcProfile.skin.url);
     if (m_capes.contains(mcProfile.currentCape)) {
         s.setCapeId(mcProfile.currentCape);
     }
     m_list.updateSkin(&s);
+    const auto index = m_list.index(m_list.getSkinIndex(s.name()));
+    m_ui->listView->setCurrentIndex(index);
+    m_ui->listView->scrollTo(index);
+    m_ui->usernameLine->clear();
 }
 
 void SkinManageDialog::resizeEvent(QResizeEvent* event)

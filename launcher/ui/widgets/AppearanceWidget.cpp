@@ -84,11 +84,13 @@ struct AppearancePreset {
     bool menuBar;
     const char* previewPath = nullptr;
     const PresetLayout* layout = nullptr;
+    bool showCat = true;
+    const char* fallbackTheme = "bright";
 
     QString themeId() const
     {
         const auto id = QString::fromLatin1(theme);
-        return APPLICATION->themeManager()->isValidApplicationTheme(id) ? id : QStringLiteral("bright");
+        return APPLICATION->themeManager()->isValidApplicationTheme(id) ? id : QString::fromLatin1(fallbackTheme);
     }
 
     QString availableFont() const
@@ -101,6 +103,7 @@ struct AppearancePreset {
 };
 
 constexpr PresetLayout rightGroupedLayout{ "Right", "Grouped", false, false, false };
+constexpr PresetLayout leftGroupedLayout{ "Left", "Grouped", false, false, false };
 constexpr AppearancePreset appearancePresets[]{
     { "classic", QT_TRANSLATE_NOOP("AppearanceWidget", "Classic"), "Windows", "multimc", "original", "Iosevka Nerd Font", "", true,
       ":/icons/multimc/22x22/settings.png" },
@@ -113,6 +116,9 @@ constexpr AppearancePreset appearancePresets[]{
       ":/icons/flat_white/scalable/cat.svg", &rightGroupedLayout },
     { "cute", QT_TRANSLATE_NOOP("AppearanceWidget", "Cute"), "Prismium Pink", "pink", "original", "", "teawie", false,
       ":/icons/pink/scalable/cat.svg" },
+    { "amoled", "Темный", "Amoled", "Fluent-Dark", "cobalt", "Google Sans", "kitteh", false, ":/icons/flat_white/scalable/star.svg",
+      &leftGroupedLayout, false, "dark" },
+    { "winter", "Зимний", "Nord-Polar-Night", "pe_light", "cobalt", "Noto Serif", "kitteh", false, nullptr, &leftGroupedLayout, true, "dark" },
 };
 constexpr int builtInPresetCount = std::size(appearancePresets);
 
@@ -337,7 +343,10 @@ void AppearanceWidget::loadAppearancePresets()
         const auto name = preset.value("name").toString();
         const auto appearance = preset.value("appearance").toObject().toVariantMap();
         if (!name.isEmpty() && !appearance.isEmpty()) {
-            m_ui->presetComboBox->addItem(Application::logoForId(appearance.value("LauncherLogo").toString()), name, appearance);
+            const auto iconPath = preset.value("icon").toString();
+            const auto preview = iconPath.isEmpty() ? QIcon() : QIcon(iconPath);
+            m_ui->presetComboBox->addItem(preview.isNull() ? Application::logoForId(appearance.value("LauncherLogo").toString()) : preview,
+                                         name, appearance);
             m_ui->presetComboBox->setItemData(m_ui->presetComboBox->count() - 1, i, presetReferenceRole);
         }
     }
@@ -534,7 +543,7 @@ void AppearanceWidget::syncAppearancePreset()
         const auto& preset = appearancePresets[-1 - reference];
         const bool sameBackground =
             !*preset.background || (background == QString::fromLatin1(preset.background) && m_ui->enableCatCheckBox->isChecked() &&
-                                    settings->get("TheCat").toBool() && m_ui->catOpacitySlider->value() == 100 &&
+                                    settings->get("TheCat").toBool() == preset.showCat && m_ui->catOpacitySlider->value() == 100 &&
                                     m_ui->catFitComboBox->currentIndex() == 0);
         const auto* presetLayout = preset.layout;
         const bool sameLayout =
@@ -600,7 +609,7 @@ void AppearanceWidget::applyAppearancePreset()
         const QSignalBlocker catBlocker(m_ui->catPackComboBox);
         settings->set("BackgroundCat", background);
         settings->set("EnableCat", true);
-        settings->set("TheCat", true);
+        settings->set("TheCat", preset.showCat);
         settings->set("CatOpacity", 100);
         settings->set("CatFit", "fit");
         m_ui->catPackComboBox->setCurrentIndex(backgroundIndex);

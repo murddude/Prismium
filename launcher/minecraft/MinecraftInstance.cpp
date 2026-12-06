@@ -1229,13 +1229,13 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     // if we aren't in offline mode
     if (session->launchMode != LaunchMode::Offline) {
         process->appendStep(makeShared<ClaimAccount>(pptr, session));
-        if (session->elyBy) {
+        if (!session->externalAuthServer.isEmpty()) {
             const auto path = QDir(APPLICATION->dataRoot()).absoluteFilePath(ElyBy::AgentPath);
             QFile jar(path);
             QCryptographicHash sha256(QCryptographicHash::Sha256);
             const bool valid = jar.open(QIODevice::ReadOnly) && sha256.addData(&jar) && sha256.result().toHex() == ElyBy::AgentSha256;
             if (!valid) {
-                auto job = makeShared<NetJob>(tr("Downloading Ely.by support"), APPLICATION->network());
+                auto job = makeShared<NetJob>(tr("Downloading external account support"), APPLICATION->network());
                 auto request = Net::Request::makeFile(QUrl(ElyBy::AgentUrl), path);
                 request->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha256, QString::fromLatin1(ElyBy::AgentSha256)));
                 job->addNetAction(request);

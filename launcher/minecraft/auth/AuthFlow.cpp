@@ -1,4 +1,5 @@
 #include <QDebug>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -6,6 +7,7 @@
 #include <QUuid>
 
 #include "minecraft/auth/AccountData.h"
+#include "minecraft/auth/ElyBy.h"
 #include "minecraft/auth/steps/EntitlementsStep.h"
 #include "minecraft/auth/steps/GetSkinStep.h"
 #include "minecraft/auth/steps/LauncherLoginStep.h"
@@ -21,13 +23,16 @@
 #include <Application.h>
 
 namespace {
-class ElyByStep : public AuthStep {
+class YggdrasilStep : public AuthStep {
    public:
-    ElyByStep(AccountData* data, bool refresh, QString login, QString password)
+    YggdrasilStep(AccountData* data, bool refresh, QString login, QString password)
         : AuthStep(data), m_refresh(refresh), m_login(std::move(login)), m_password(std::move(password))
     {}
 
-    QString describe() override { return AuthFlow::tr("Signing in to Ely.by"); }
+    QString describe() override
+    {
+        return isCustom() ? AuthFlow::tr("Signing in to the custom server") : AuthFlow::tr("Signing in to Ely.by");
+    }
 
     void perform() override
     {
@@ -36,7 +41,7 @@ class ElyByStep : public AuthStep {
         QJsonObject body{{"clientToken", clientToken}};
         if (m_refresh) {
             if (clientToken.isEmpty() || m_data->accessToken().isEmpty()) {
-                emit finished(AccountTaskState::STATE_FAILED_HARD, AuthFlow::tr("Sign in to Ely.by again to refresh this account."));
+                emit finished(AccountTaskState::STATE_FAILED_HARD, reauthenticationMessage());
                 return;
             }
             body.insert("accessToken", m_data->accessToken());
@@ -44,14 +49,11 @@ class ElyByStep : public AuthStep {
             body.insert("username", m_login);
             body.insert("password", m_password);
             m_password.clear();
+            if (isCustom())
+                body.insert("agent", QJsonObject{{"name", "Minecraft"}, {"version", 1}});
         }
 
-        QNetworkRequest request(QUrl(m_refresh ? "https://authserver.ely.by/auth/refresh" : "https://authserver.ely.by/auth/authenticate"));
-        request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
-        request.setTransferTimeout(30000);
-        m_reply.reset(APPLICATION->network()->post(request, QJsonDocument(body).toJson(QJsonDocument::Compact)));
-        connect(m_reply.get(), &QNetworkReply::finished, this, [this, clientToken] { complete(clientToken); });
+        post(body, clientToken, m_refresh ? QStringLiteral("refresh") : QStringLiteral("authenticate"));
     }
 
     void abort() override
@@ -63,32 +65,77 @@ class ElyByStep : public AuthStep {
     }
 
    private:
-    void complete(const QString& clientToken)
+    bool isCustom() const { return m_data->type == AccountType::Custom; }
+
+    QString reauthenticationMessage() const
+    {
+        return isCustom() ? AuthFlow::tr("Sign in to the custom server again to refresh this account.")
+                          : AuthFlow::tr("Sign in to Ely.by again to refresh this account.");
+    }
+
+    void post(const QJsonObject& body, const QString& clientToken, const QString& operation, bool bindingProfile = false)
+    {
+        auto server = isCustom() ? customAuthServerUrl(m_data->customAuthServer) : QUrl("https://authserver.ely.by");
+        if (server.isEmpty()) {
+            emit finished(AccountTaskState::STATE_FAILED_HARD, AuthFlow::tr("Invalid custom authentication server URL."));
+            return;
+        }
+        const auto route = isCustom() ? QStringLiteral("/authserver/") : QStringLiteral("/auth/");
+        server.setPath(server.path(QUrl::FullyEncoded) + route + operation, QUrl::StrictMode);
+        QNetworkRequest request(server);
+        request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+        request.setTransferTimeout(30000);
+        m_reply.reset(APPLICATION->network()->post(request, QJsonDocument(body).toJson(QJsonDocument::Compact)));
+        connect(m_reply.get(), &QNetworkReply::finished, this, [this, clientToken, bindingProfile] { complete(clientToken, bindingProfile); });
+    }
+
+    void complete(const QString& clientToken, bool bindingProfile)
     {
         const auto status = m_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto response = QJsonDocument::fromJson(m_reply->readAll()).object();
         if (status == 400 || status == 401 || status == 403) {
-            const auto requiresCode = response.value("errorMessage").toString() == "Account protected with two factor auth.";
-            const auto message = m_refresh ? AuthFlow::tr("Sign in to Ely.by again to refresh this account.")
+            const auto requiresCode = !isCustom() && response.value("errorMessage").toString() == "Account protected with two factor auth.";
+            const auto message = m_refresh ? reauthenticationMessage()
                                            : requiresCode ? AuthFlow::tr("Ely.by requires a two-factor code. Enter it in the code field.")
+                                           : isCustom() ? AuthFlow::tr("The custom authentication server rejected the credentials.")
                                                           : AuthFlow::tr("Ely.by rejected the credentials.");
             emit finished(AccountTaskState::STATE_FAILED_HARD, message);
             return;
         }
         if (status == 0) {
-            emit finished(AccountTaskState::STATE_OFFLINE, AuthFlow::tr("Could not reach Ely.by."));
+            emit finished(AccountTaskState::STATE_OFFLINE,
+                          isCustom() ? AuthFlow::tr("Could not reach the custom authentication server.") : AuthFlow::tr("Could not reach Ely.by."));
             return;
         }
 
-        const auto profile = response.value("selectedProfile").toObject();
+        auto profile = response.value("selectedProfile").toObject();
+        if (isCustom() && m_refresh && profile.isEmpty())
+            profile = QJsonObject{{"id", m_data->profileId()}, {"name", m_data->profileName()}};
         auto idText = profile.value("id").toString();
         idText.remove(u'-');
         static const QRegularExpression profileIdPattern(QStringLiteral("^[a-fA-F0-9]{32}$"));
         const auto id = profileIdPattern.match(idText).hasMatch() ? QUuid::fromRfc4122(QByteArray::fromHex(idText.toLatin1())) : QUuid{};
         const auto name = profile.value("name").toString();
         const auto token = response.value("accessToken").toString();
-        if (status != 200 || token.isEmpty() || response.value("clientToken").toString() != clientToken || id.isNull() || name.isEmpty()) {
-            emit finished(AccountTaskState::STATE_FAILED_SOFT, AuthFlow::tr("Ely.by returned an invalid response."));
+        const auto profileId = id.toString(QUuid::Id128);
+        const bool validToken = status == 200 && !token.isEmpty() && response.value("clientToken").toString() == clientToken;
+        if (validToken && isCustom() && !m_refresh && profile.isEmpty()) {
+            const auto profiles = response.value("availableProfiles").toArray();
+            if (!bindingProfile && profiles.size() == 1 && profiles.first().isObject()) {
+                const auto candidate = profiles.first().toObject();
+                const QJsonObject selection{{"id", candidate.value("id")}, {"name", candidate.value("name")}};
+                post(QJsonObject{{"clientToken", clientToken}, {"accessToken", token}, {"selectedProfile", selection}}, clientToken,
+                     QStringLiteral("refresh"), true);
+                return;
+            }
+            emit finished(AccountTaskState::STATE_FAILED_SOFT, AuthFlow::tr("The custom server did not select a Minecraft profile."));
+            return;
+        }
+        if (!validToken || id.isNull() || name.isEmpty() || (isCustom() && m_refresh && profileId != m_data->profileId())) {
+            emit finished(AccountTaskState::STATE_FAILED_SOFT,
+                          isCustom() ? AuthFlow::tr("The custom authentication server returned an invalid response.")
+                                     : AuthFlow::tr("Ely.by returned an invalid response."));
             return;
         }
 
@@ -96,7 +143,7 @@ class ElyByStep : public AuthStep {
         m_data->yggdrasilToken.issueInstant = QDateTime::currentDateTimeUtc();
         m_data->yggdrasilToken.extra.insert("clientToken", clientToken);
         m_data->yggdrasilToken.validity = Validity::Certain;
-        m_data->minecraftProfile.id = id.toString(QUuid::Id128);
+        m_data->minecraftProfile.id = profileId;
         m_data->minecraftProfile.name = name;
         m_data->minecraftProfile.validity = Validity::Certain;
         m_data->minecraftEntitlement = { false, true, Validity::Certain };
@@ -129,8 +176,8 @@ AuthFlow::AuthFlow(AccountData* data, Action action, QString login, QString pass
         m_steps.append(makeShared<EntitlementsStep>(m_data));
         m_steps.append(makeShared<MinecraftProfileStep>(m_data));
         m_steps.append(makeShared<GetSkinStep>(m_data));
-    } else if (data->type == AccountType::ElyBy) {
-        m_steps.append(makeShared<ElyByStep>(data, action == Action::Refresh, std::move(login), std::move(password)));
+    } else if (data->type == AccountType::ElyBy || data->type == AccountType::Custom) {
+        m_steps.append(makeShared<YggdrasilStep>(data, action == Action::Refresh, std::move(login), std::move(password)));
         setAbortable(true);
     }
     changeState(AccountTaskState::STATE_CREATED);

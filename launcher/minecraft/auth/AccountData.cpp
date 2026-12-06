@@ -34,6 +34,7 @@
  */
 
 #include "AccountData.h"
+#include "ElyBy.h"
 #include <QDebug>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -293,6 +294,12 @@ bool AccountData::resumeStateFromV3(QJsonObject data)
         type = AccountType::Offline;
     } else if (typeS == "ElyBy") {
         type = AccountType::ElyBy;
+    } else if (typeS == "Custom") {
+        const auto server = customAuthServerUrl(data.value("auth-server").toString());
+        if (server.isEmpty())
+            return false;
+        type = AccountType::Custom;
+        customAuthServer = server.toString(QUrl::FullyEncoded);
     } else {
         qWarning() << "Failed to parse account data: type is not recognized.";
         return false;
@@ -339,6 +346,9 @@ QJsonObject AccountData::saveState() const
         output["type"] = "Offline";
     } else if (type == AccountType::ElyBy) {
         output["type"] = "ElyBy";
+    } else if (type == AccountType::Custom) {
+        output["type"] = "Custom";
+        output["auth-server"] = customAuthServer;
     }
 
     tokenToJSONV3(output, yggdrasilToken, "ygg");

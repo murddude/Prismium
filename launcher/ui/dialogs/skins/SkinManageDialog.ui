@@ -11,9 +11,33 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Skin Upload</string>
+   <string>Manage Skins</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <layout class="QHBoxLayout" name="skinSearchLayout">
+     <item>
+      <widget class="QLineEdit" name="usernameLine">
+       <property name="placeholderText">
+        <string>Minecraft Java username</string>
+       </property>
+       <property name="clearButtonEnabled">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="userBtn">
+       <property name="text">
+        <string>Find Skin by Username</string>
+       </property>
+       <property name="autoDefault">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
    <item>
     <layout class="QHBoxLayout" name="mainHlLayout" stretch="3,8">
      <item>
@@ -121,7 +145,7 @@
     </layout>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="buttonsHLayout" stretch="0,0,3,0,0,0,1">
+    <layout class="QHBoxLayout" name="buttonsHLayout" stretch="0,0,3,0,0,1">
      <item>
       <widget class="QPushButton" name="openDirBtn">
        <property name="text">
@@ -139,7 +163,7 @@
      <item>
       <widget class="QLineEdit" name="urlLine">
        <property name="placeholderText">
-        <string extracomment="URL or username"/>
+        <string>Direct link to a PNG skin</string>
        </property>
       </widget>
      </item>
@@ -147,13 +171,6 @@
       <widget class="QPushButton" name="urlBtn">
        <property name="text">
         <string>Import URL</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="userBtn">
-       <property name="text">
-        <string>Import user</string>
        </property>
       </widget>
      </item>

@@ -898,3 +898,123 @@ msgstr "Шрифты"
 msgctxt "MainWindow"
 msgid "Open the launcher fonts folder."
 msgstr "Открыть папку шрифтов лаунчера."
+
+msgctxt "LoginWizardPage"
+msgid "Add offline account"
+msgstr "Добавить автономный аккаунт"
+
+msgctxt "LoginWizardPage"
+msgid "Please enter your desired username to add your offline account."
+msgstr "Введи ник для автономного аккаунта."
+
+msgctxt "LoginWizardPage"
+msgid "Add custom account"
+msgstr "Добавить свой аккаунт"
+
+msgctxt "AccountListPage"
+msgid "Add custom account"
+msgstr "Добавить свой аккаунт"
+
+msgctxt "AccountList"
+msgid "Custom account"
+msgstr "Свой аккаунт"
+
+msgctxt "ElyByLoginDialog"
+msgid "Add custom account"
+msgstr "Добавить свой аккаунт"
+
+msgctxt "ElyByLoginDialog"
+msgid "Authentication server URL (HTTPS)"
+msgstr "Адрес сервера авторизации (HTTPS)"
+
+msgctxt "ElyByLoginDialog"
+msgid "A profile with this ID already exists from a different sign-in provider."
+msgstr "Профиль с таким идентификатором уже добавлен через другой сервис входа."
+
+msgctxt "AuthFlow"
+msgid "Signing in to the custom server"
+msgstr "Вход через свой сервер авторизации"
+
+msgctxt "AuthFlow"
+msgid "Invalid custom authentication server URL."
+msgstr "Некорректный адрес сервера авторизации."
+
+msgctxt "AuthFlow"
+msgid "Sign in to the custom server again to refresh this account."
+msgstr "Войди через свой сервер заново, чтобы обновить аккаунт."
+
+msgctxt "AuthFlow"
+msgid "The custom authentication server rejected the credentials."
+msgstr "Сервер авторизации отклонил данные для входа."
+
+msgctxt "AuthFlow"
+msgid "Could not reach the custom authentication server."
+msgstr "Не удалось подключиться к серверу авторизации."
+
+msgctxt "AuthFlow"
+msgid "The custom authentication server returned an invalid response."
+msgstr "Сервер авторизации вернул некорректный ответ."
+
+msgctxt "LaunchController"
+msgid "Sign in with the same account."
+msgstr "Войди с тем же аккаунтом."
+
+msgctxt "MinecraftInstance"
+msgid "Downloading external account support"
+msgstr "Загрузка компонента для внешних аккаунтов"
+
+msgctxt "AuthFlow"
+msgid "The custom server did not select a Minecraft profile."
+msgstr "Свой сервер не выбрал профиль Minecraft для этого аккаунта."
+
+msgctxt "SkinManageDialog"
+msgid "Manage Skins"
+msgstr "Управление скинами"
+
+msgctxt "SkinManageDialog"
+msgid "Minecraft Java username"
+msgstr "Ник игрока Minecraft Java"
+
+msgctxt "SkinManageDialog"
+msgid "Find Skin by Username"
+msgstr "Найти скин по нику"
+
+msgctxt "SkinManageDialog"
+msgid "Direct link to a PNG skin"
+msgstr "Прямая ссылка на PNG скина"
+
+msgctxt "SkinManageDialog"
+msgid "Apply Skin"
+msgstr "Применить скин"
+
+msgctxt "SkinManageDialog"
+msgid "Enter a Minecraft Java username using letters, numbers, or underscores."
+msgstr "Введи ник игрока Minecraft Java. Подойдут латинские буквы, цифры и подчёркивания."
+
+msgctxt "SkinManageDialog"
+msgid "Could not create a temporary folder for the skin."
+msgstr "Не удалось создать временную папку для скина."
+
+msgctxt "SkinManageDialog"
+msgid "Could not import the skin for %1.\n%2"
+msgstr "Не удалось загрузить скин игрока %1.\n%2"
+
+msgctxt "AccountListPage"
+msgid "Account Details"
+msgstr "Сведения об аккаунте"
+
+msgctxt "AccountListPage"
+msgid "Default Locator Bar Color"
+msgstr "Цвет метки игрока по умолчанию"
+
+msgctxt "AccountListPage"
+msgid "The server or a team can override this color in game."
+msgstr "В игре цвет метки может зависеть от настроек сервера или команды игрока."
+
+msgctxt "AccountListPage"
+msgid "Copy UUID"
+msgstr "Скопировать UUID"
+
+msgctxt "AccountListPage"
+msgid "Copy Color Code"
+msgstr "Скопировать код цвета"

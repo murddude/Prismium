@@ -20,6 +20,8 @@ class LoginWizardPage : public BaseWizardPage {
    private slots:
     void on_pushButton_clicked();
     void on_elyByButton_clicked();
+    void on_offlineButton_clicked();
+    void on_customButton_clicked();
 
    private:
     void completeSignIn(const MinecraftAccountPtr& account);

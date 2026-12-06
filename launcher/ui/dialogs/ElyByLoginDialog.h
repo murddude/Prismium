@@ -6,5 +6,5 @@
 class QWidget;
 
 namespace ElyByLoginDialog {
-MinecraftAccountPtr newAccount(QWidget* parent, const QString& username = {});
+MinecraftAccountPtr newAccount(QWidget* parent, const QString& username = {}, bool custom = false, const QString& serverUrl = {});
 }
