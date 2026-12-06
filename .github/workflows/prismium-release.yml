@@ -1,0 +1,201 @@
+name: Prismium Release
+
+on:
+  push:
+    tags:
+      - 'prismium-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: prismium-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Windows x64
+    uses: ./.github/workflows/fork-windows.yml
+    with:
+      release-assets: true
+
+  unix:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            name: Linux
+          - os: macos-26
+            name: macOS
+    runs-on: ${{ matrix.os }}
+    env:
+      BUILD_PLATFORM: community-fork-${{ matrix.name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Get package build identifier
+        id: version
+        run: echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up dependencies
+        uses: ./.github/actions/setup-dependencies
+        with:
+          build-type: Release
+          artifact-name: ${{ matrix.name }}
+          qt-version: 6.11.2
+
+      - name: Configure
+        env:
+          CMAKE_OSX_ARCHITECTURES: x86_64;arm64
+          MACOSX_DEPLOYMENT_TARGET: '13.0'
+          PRISMIUM_MSA_CLIENT_ID: ${{ vars.PRISMIUM_MSA_CLIENT_ID }}
+        run: |
+          cmake --preset ci \
+            -DVCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" \
+            -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" \
+            -DLauncher_UPDATER_GITHUB_REPO= \
+            -DLauncher_BUILD_ARTIFACT= \
+            -DMACOSX_SPARKLE_UPDATE_FEED_URL= \
+            "-DLauncher_MSA_CLIENT_ID:STRING=$PRISMIUM_MSA_CLIENT_ID"
+
+      - name: Build
+        run: cmake --build --preset ci --config Release
+
+      - name: Test
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            export QT_QPA_PLATFORM=offscreen
+          fi
+          ctest --preset ci --build-config Release --output-on-failure --no-tests=error
+
+      - name: Package Linux AppImage and portable archive
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/package/linux
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        with:
+          version: ${{ steps.version.outputs.commit }}
+          build-type: Release
+          artifact-name: Linux
+          qt-version: 6.11.2
+          appimage-updates: 'false'
+
+      - name: Package macOS disk image and ZIP
+        if: runner.os == 'macOS'
+        run: |
+          cmake --install build --config Release --prefix "$PWD/install"
+          mv install/PrismLauncher.app install/Prismium.app
+          app="$PWD/install/Prismium.app"
+          lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/prismlauncher"
+          test -f "$app/Contents/MacOS/jars/NewLaunch.jar"
+          codesign --sign - --deep --force --options runtime \
+            --entitlements program_info/AdhocSignedApp.entitlements "$app"
+          codesign --verify --deep --strict "$app"
+
+          mkdir release-macos disk-image
+          ditto -c -k --sequesterRsrc --keepParent "$app" release-macos/Prismium-macOS-Universal.zip
+          ditto "$app" disk-image/Prismium.app
+          ln -s /Applications disk-image/Applications
+          hdiutil create -volname Prismium -srcfolder disk-image -format UDZO \
+            release-macos/Prismium-macOS-Universal.dmg
+          hdiutil verify release-macos/Prismium-macOS-Universal.dmg
+
+      - name: Upload macOS release files
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Prismium-release-macos
+          path: release-macos/
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    if: github.ref_type == 'tag'
+    needs: [windows, unix]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Check release tag
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^prismium-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected a release tag in the form prismium-vX.Y.Z."
+            exit 1
+          fi
+
+      - name: Checkout matching source with submodules
+        uses: actions/checkout@v6
+        with:
+          path: source
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Download compiled packages
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Assemble and verify release assets
+        run: |
+          mkdir release
+          cp artifacts/Prismium-release-windows/* release/
+          cp artifacts/Prismium-release-macos/* release/
+          cp artifacts/PrismLauncher-Linux-*.AppImage/PrismLauncher-Linux*x86_64.AppImage release/Prismium-Linux-x86_64.AppImage
+          cp artifacts/PrismLauncher-Linux-Qt6-Portable-*/PrismLauncher-portable.tar.gz release/Prismium-Linux-x86_64-Portable.tar.gz
+          tar --exclude=.git -czf "release/Prismium-source-${GITHUB_REF_NAME#prismium-v}.tar.gz" -C source .
+
+          cd release
+          for package in \
+            Prismium-Windows11-x64.exe Prismium-Windows11-x64-Portable.zip \
+            Prismium-macOS-Universal.dmg Prismium-macOS-Universal.zip \
+            Prismium-Linux-x86_64.AppImage Prismium-Linux-x86_64-Portable.tar.gz; do
+            test -s "$package"
+          done
+          test "$(file -b Prismium-Linux-x86_64.AppImage | cut -d' ' -f1)" = ELF
+          unzip -tq Prismium-Windows11-x64-Portable.zip
+          unzip -tq Prismium-macOS-Universal.zip
+          gzip -t -- ./*.tar.gz
+          sha256sum ./* > SHA256SUMS.txt.tmp
+          mv SHA256SUMS.txt.tmp SHA256SUMS.txt
+
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRISMIUM_MSA_CLIENT_ID: ${{ vars.PRISMIUM_MSA_CLIENT_ID }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          cat > release-notes.md <<'NOTES'
+          - **Windows 11 x64** — установщик `Prismium-Windows11-x64.exe` или переносимая версия в ZIP.
+          - **macOS 13 и новее, Apple Silicon и Intel** — откройте DMG и перетащите Prismium в «Программы». Сборка подписана ad hoc и не нотарифицирована Apple.
+          - **Linux x86_64** — скачайте AppImage, разрешите запуск файла как программы и откройте его. Также доступен переносимый архив.
+          - **Исходный код и контрольные суммы** — архив `Prismium-source-*.tar.gz` и файл `SHA256SUMS.txt`.
+
+          Установщик Windows не имеет подписи Authenticode.
+          NOTES
+          if [[ -z "$PRISMIUM_MSA_CLIENT_ID" ]]; then
+            printf '\nВ этой сборке доступны автономный аккаунт, Ely.by и собственный сервер входа. Для входа через Microsoft требуется OAuth Client ID Prismium.\n' >> release-notes.md
+          fi
+
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [[ "$draft" != true ]]; then
+              echo "Release $tag is already published."
+              exit 0
+            fi
+          else
+            gh release create "$tag" --verify-tag --draft \
+              --title "Prismium ${tag#prismium-v}" --notes-file release-notes.md
+          fi
+          gh release upload "$tag" release/* --clobber
+          gh release edit "$tag" --draft=false --latest

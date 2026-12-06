@@ -47,6 +47,16 @@ cmake --install build
 - Для своего оформления откройте **Папки → Шрифты** или **Папки → Наборы котов**. Публичный архив использует системный шрифт и встроенный фон. Файл [Minecraft Seven с сервера Minecraft](https://resources.download.minecraft.net/3d/3d009535ec7860c29603cd66cdb4db5c8b4aefd2) скачивается без расширения. Если до первого запуска положить файлы под именами `fonts/MinecraftSeven.ttf` и `catpacks/Minecraft Woods.png` в каталог данных, они станут исходным выбором. В уже настроенной копии шрифт и фон выбираются на вкладке **Внешний вид**.
 - Horizon использует клиент из внешнего проекта и зависит от доступности совместимого релиза и ресурсов игры.
 
+## Скачать Prismium
+
+Готовые сборки находятся в разделе [Releases](https://github.com/murddude/PrismLauncher-Fork/releases).
+
+- **Windows 11 x64** — установщик `Prismium-Windows11-x64.exe` или переносимая версия в ZIP.
+- **macOS** — универсальный DMG для Apple Silicon и Intel. Откройте образ и перетащите Prismium в «Программы». ZIP содержит то же приложение. Сборка подписана ad hoc и не нотарифицирована Apple.
+- **Linux x86_64** — скачайте AppImage и разрешите запуск файла как программы. Также доступен переносимый архив `.tar.gz`.
+
+Workflow [Prismium Release](.github/workflows/prismium-release.yml) собирает и тестирует пакеты на трёх платформах. Публикация запускается тегом вида `prismium-v12.0.0` после успешной сборки всех пакетов. В релиз также входят исходники с подмодулями и `SHA256SUMS.txt`. Для Microsoft задайте OAuth Client ID вашего приложения в переменной репозитория `PRISMIUM_MSA_CLIENT_ID`.
+
 ## Пробная сборка для Windows 11 x64
 
 После загрузки репозитория на GitHub откройте **Actions → Fork Windows x64 → Run workflow**. Сборка запускается также для тегов `fork-v*-windows-preview`. Workflow собирает проект на Windows, запускает тесты и загружает два артефакта.

@@ -2,6 +2,12 @@ name: Fork Windows x64
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release-assets:
+        description: Build files for a distributable GitHub release
+        type: boolean
+        default: false
   push:
     tags:
       - 'fork-v*-windows-preview'
@@ -35,9 +41,11 @@ jobs:
         shell: pwsh
         env:
           PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
+          RELEASE_ASSETS: ${{ inputs.release-assets || false }}
+          PRISMIUM_MSA_CLIENT_ID: ${{ vars.PRISMIUM_MSA_CLIENT_ID }}
         run: |
-          $clientId = ''
-          if ($env:PRIVATE_REPOSITORY -eq 'true') {
+          $clientId = $env:PRISMIUM_MSA_CLIENT_ID
+          if (-not $clientId -and $env:PRIVATE_REPOSITORY -eq 'true' -and $env:RELEASE_ASSETS -ne 'true') {
             git fetch --no-tags --depth=1 https://github.com/PrismLauncher/PrismLauncher.git refs/tags/12.0.0
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             $release = git rev-parse 'FETCH_HEAD^{commit}'
@@ -68,7 +76,7 @@ jobs:
           Copy-Item README.md, LICENSE, COPYING.md -Destination portable
 
       - name: Add appearance assets for the private Windows build
-        if: ${{ github.event.repository.private }}
+        if: ${{ github.event.repository.private && !inputs.release-assets }}
         shell: pwsh
         run: |
           Copy-Item extras/windows-appearance/* -Destination portable -Recurse -Force
@@ -111,6 +119,7 @@ jobs:
           }
 
       - name: Upload Windows x64 portable ZIP
+        if: ${{ !inputs.release-assets }}
         uses: actions/upload-artifact@v7
         with:
           name: Prismium-Windows-x64-Portable
@@ -136,12 +145,13 @@ jobs:
         shell: pwsh
         env:
           PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
+          RELEASE_ASSETS: ${{ inputs.release-assets || false }}
         run: |
           $dest = Join-Path $env:RUNNER_TEMP 'Prismium-install-check'
           $installer = Start-Process -FilePath (Resolve-Path './Prismium-Windows11-x64.exe').Path -ArgumentList "/S /D=$dest" -Wait -PassThru
           if ($installer.ExitCode -ne 0) { exit $installer.ExitCode }
           $files = @('prismlauncher.exe', 'launcher-icon.ico', 'portable.txt')
-          if ($env:PRIVATE_REPOSITORY -eq 'true') {
+          if ($env:PRIVATE_REPOSITORY -eq 'true' -and $env:RELEASE_ASSETS -ne 'true') {
             $files += 'fonts/MinecraftSeven.ttf', 'themes/Nord/theme.json', 'icons/FTBAcademyIcon.png'
           }
           foreach ($file in $files) {
@@ -151,8 +161,25 @@ jobs:
           }
 
       - name: Upload Windows 11 x64 EXE
+        if: ${{ !inputs.release-assets }}
         uses: actions/upload-artifact@v7
         with:
           name: Prismium-Windows11-x64-EXE
           path: Prismium-Windows11-x64.exe
+          if-no-files-found: error
+
+      - name: Assemble Windows release files
+        if: ${{ inputs.release-assets }}
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory release-windows | Out-Null
+          Copy-Item Prismium-Windows11-x64.exe -Destination release-windows
+          Compress-Archive -Path 'portable/*' -DestinationPath 'release-windows/Prismium-Windows11-x64-Portable.zip'
+
+      - name: Upload Windows release files
+        if: ${{ inputs.release-assets }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: Prismium-release-windows
+          path: release-windows/
           if-no-files-found: error

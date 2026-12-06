@@ -22,6 +22,9 @@ inputs:
   gpg-private-key-id:
     description: ID for the gpg-private-key, to select the signing key
     required: false
+  appimage-updates:
+    description: Include AppImage update information and tools
+    default: "true"
 
 runs:
   using: composite
@@ -69,6 +72,7 @@ runs:
         INSTALL_APPIMAGE_DIR: install-appdir
 
         GPG_PRIVATE_KEY: ${{ inputs.gpg-private-key }}
+        APPIMAGE_UPDATES: ${{ inputs.appimage-updates }}
       run: |
         cmake --install ${{ env.BUILD_DIR }} --config ${{ inputs.build-type }} --prefix ${{ env.INSTALL_APPIMAGE_DIR }}
 
@@ -88,7 +92,11 @@ runs:
           "$INSTALL_APPIMAGE_DIR"/bin/* "$QT_PLUGIN_PATH"/*/*.so \
           "$UBUNTU_LIB_PATH/libssl.so.3"  # I hate official qt builds
 
-        cp ~/bin/AppImageUpdate.AppImage "$INSTALL_APPIMAGE_DIR"/bin/
+        update_args=()
+        if [[ "$APPIMAGE_UPDATES" == "true" ]]; then
+          cp ~/bin/AppImageUpdate.AppImage "$INSTALL_APPIMAGE_DIR"/bin/
+          update_args=(--updateinformation "gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|latest|PrismLauncher-Linux-$APPIMAGE_ARCH.AppImage.zsync")
+        fi
         # FIXME(@getchoo): gamemode doesn't seem to be very portable with DBus. Find a way to make it work!
         find "$INSTALL_APPIMAGE_DIR" -name '*gamemode*' -exec rm {} +
 
@@ -109,7 +117,7 @@ runs:
         fi
 
         mkappimage \
-          --updateinformation "gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|latest|PrismLauncher-Linux-$APPIMAGE_ARCH.AppImage.zsync" \
+          "${update_args[@]}" \
           "$INSTALL_APPIMAGE_DIR" \
           "$APPIMAGE_DEST"
 
@@ -151,6 +159,7 @@ runs:
         path: PrismLauncher-${{ runner.os }}-*${{ env.APPIMAGE_ARCH }}.AppImage
 
     - name: Upload AppImage Zsync
+      if: ${{ inputs.appimage-updates == 'true' }}
       uses: actions/upload-artifact@v7
       with:
         name: PrismLauncher-${{ runner.os }}-${{ inputs.version }}-${{ inputs.build-type }}-${{ env.APPIMAGE_ARCH }}.AppImage.zsync
