@@ -62,6 +62,10 @@ Workflow [Prismium Release](.github/workflows/prismium-release.yml) собира
 
 В уже установленной копии OAuth Client ID можно указать в **Параметры → Службы → Аутентификация Microsoft**. После сохранения перезапустите Prismium и откройте **Учётные записи**.
 
+## Закрытая сборка с входом через Microsoft
+
+В приватном репозитории откройте **Actions → Prismium Release → Run workflow**, выберите ветку `fork-12-port` и включите **private-build**. Windows, macOS и Linux соберутся с Client ID Prism Launcher, как в прежней приватной Windows-сборке. Файлы появятся в **Artifacts** выбранного запуска. Скачайте архивы оттуда, чтобы передать установщики напрямую.
+
 ## Пробная сборка для Windows 11 x64
 
 После загрузки репозитория на GitHub откройте **Actions → Fork Windows x64 → Run workflow**. Сборка запускается также для тегов `fork-v*-windows-preview`. Workflow собирает проект на Windows, запускает тесты и загружает два артефакта.

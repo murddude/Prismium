@@ -5,6 +5,13 @@ on:
     tags:
       - 'prismium-v*'
   workflow_dispatch:
+    inputs:
+      private-build:
+        description: Build private artifacts using the Prism Launcher Microsoft client ID
+        type: boolean
+        default: false
+
+run-name: ${{ inputs.private-build && 'Prismium Private Build' || format('Prismium Release {0}', github.ref_name) }}
 
 permissions:
   contents: read
@@ -18,14 +25,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate-mode:
+    name: Validate build mode
+    runs-on: ubuntu-slim
+    steps:
+      - name: Require a private repository for private builds
+        env:
+          PRIVATE_BUILD: ${{ inputs.private-build || false }}
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
+        run: |
+          if [[ "$PRIVATE_BUILD" == true && ( "$GITHUB_EVENT_NAME" != workflow_dispatch || "$PRIVATE_REPOSITORY" != true ) ]]; then
+            echo "Private builds must be started manually in a private repository."
+            exit 1
+          fi
+
   windows:
     name: Windows x64
+    needs: validate-mode
     uses: ./.github/workflows/fork-windows.yml
     with:
       release-assets: true
+      private-build: ${{ inputs.private-build || false }}
 
   unix:
     name: ${{ matrix.name }}
+    needs: validate-mode
     strategy:
       fail-fast: false
       matrix:
@@ -60,14 +84,20 @@ jobs:
           CMAKE_OSX_ARCHITECTURES: x86_64;arm64
           MACOSX_DEPLOYMENT_TARGET: '13.0'
           PRISMIUM_MSA_CLIENT_ID: ${{ vars.PRISMIUM_MSA_CLIENT_ID }}
+          PRIVATE_BUILD: ${{ inputs.private-build || false }}
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
         run: |
+          client_id="$PRISMIUM_MSA_CLIENT_ID"
+          if [[ "$PRIVATE_BUILD" == true ]]; then
+            client_id=$(bash .github/scripts/prism-msa-client-id.sh)
+          fi
           cmake --preset ci \
             -DVCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" \
             -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" \
             -DLauncher_UPDATER_GITHUB_REPO= \
             -DLauncher_BUILD_ARTIFACT= \
             -DMACOSX_SPARKLE_UPDATE_FEED_URL= \
-            "-DLauncher_MSA_CLIENT_ID:STRING=$PRISMIUM_MSA_CLIENT_ID"
+            "-DLauncher_MSA_CLIENT_ID:STRING=$client_id"
 
       - name: Build
         run: cmake --build --preset ci --config Release
@@ -123,7 +153,7 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !inputs.private-build
     needs: [windows, unix]
     runs-on: ubuntu-24.04
     permissions:
