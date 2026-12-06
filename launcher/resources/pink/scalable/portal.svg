@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-<path d="M3 28V11L10 4H22L29 11V28Z" fill="#f5aecb" stroke="#8d456b" stroke-width="1.15" stroke-linejoin="round"/>
-<path d="M9 28V13L13 9H19L23 13V28Z" fill="#e5c9f4" stroke="none" stroke-width="1.15" stroke-linejoin="round"/>
-<path d="M9 28V25L21 11 23 14 12 28Z" fill="#d0b1eb" stroke="none" stroke-width="1.15" stroke-linejoin="round"/>
-<rect x="3" y="27" width="26" height="2" fill="#863c60"/>
+    <g stroke="#803956" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 27V15a11 11 0 1 1 22 0v12Z" fill="#e4c4ef"/>
+        <path d="M10 27V15a6 6 0 1 1 12 0v12Z" fill="#f5a9c8"/>
+        <g transform="translate(16 17)"><path d="M0-5Q.5-.5 5 0Q.5.5 0 5Q-.5.5-5 0Q-.5-.5 0-5Z" fill="#fff2dd"/></g>
+        <path d="M3 27h26" fill="none"/>
+    </g>
 </svg>

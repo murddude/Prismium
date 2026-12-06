@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-<path d="M11 3H21L29 11V21L21 29H11L3 21V11Z" fill="#f5aecb" stroke="#8d456b" stroke-width="1.15" stroke-linejoin="round"/>
-<path d="M12 6H20L26 12V20L20 26H12L6 20V12Z" fill="#81a668" stroke="none" stroke-width="1.15" stroke-linejoin="round"/>
-<path d="M10 16 14 20 22 11" fill="none" stroke="#f5aecb" stroke-width="2.4" stroke-linejoin="round"/>
+    <g stroke="#803956" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="16" cy="16" r="11" fill="#b8e3d8"/>
+        <path d="m10.5 16 4 4 7-8" fill="none" stroke="#426a63"/>
+    </g>
 </svg>
