@@ -209,15 +209,15 @@ jobs:
         run: |
           tag="$GITHUB_REF_NAME"
           cat > release-notes.md <<'NOTES'
-          - **Windows 11 x64** — установщик `Prismium-Windows11-x64.exe` или переносимая версия в ZIP.
-          - **macOS 13 и новее, Apple Silicon и Intel** — откройте DMG и перетащите Prismium в «Программы». Сборка подписана ad hoc и не нотарифицирована Apple.
-          - **Linux x86_64** — скачайте AppImage, разрешите запуск файла как программы и откройте его. Также доступен переносимый архив.
-          - **Исходный код и контрольные суммы** — архив `Prismium-source-*.tar.gz` и файл `SHA256SUMS.txt`.
+          - **Windows 11 x64** — use the `Prismium-Windows11-x64.exe` installer or the portable ZIP.
+          - **macOS 13 or later, Apple Silicon and Intel** — open the DMG and drag Prismium into Applications. The app is ad hoc signed and ships without Apple notarization.
+          - **Linux x86_64** — make the AppImage executable and launch it. A portable archive is also available.
+          - **Source and checksums** — see `Prismium-source-*.tar.gz` and `SHA256SUMS.txt`.
 
-          Установщик Windows не имеет подписи Authenticode.
+          The Windows installer ships without an Authenticode signature.
           NOTES
           if [[ -z "$PRISMIUM_MSA_CLIENT_ID" ]]; then
-            printf '\nВ этой сборке доступны автономный аккаунт, Ely.by и собственный сервер входа. Для входа через Microsoft требуется OAuth Client ID Prismium.\n' >> release-notes.md
+            printf '\nOffline accounts, Ely.by, and custom authentication servers are available. Microsoft sign-in requires a Prismium OAuth client ID.\n' >> release-notes.md
           fi
 
           if draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
