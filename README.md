@@ -62,7 +62,7 @@ The [Prismium Release workflow](.github/workflows/prismium-release.yml) builds a
 
 For Microsoft sign-in, set the OAuth client ID for your application in the repository variable `PRISMIUM_MSA_CLIENT_ID`. In an installed copy, enter it under **Settings → Services → Microsoft Authentication**. Restart Prismium after saving, then open **Accounts**.
 
-For CurseForge, enter a key issued for Prismium under **Settings → Services → CurseForge**. Restart Prismium after saving.
+For CurseForge, use a key issued for Prismium. In an installed copy, enter it under **Settings → Services → CurseForge**. To enable CurseForge in GitHub Actions builds for Windows, macOS, and Linux, set the repository secret `PRISMIUM_CURSEFORGE_API_KEY` to a key intended for distribution with the app. The build embeds it in the executable.
 
 ## Private builds with Microsoft sign-in
 

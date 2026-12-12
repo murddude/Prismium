@@ -3,6 +3,9 @@ name: Fork Windows x64
 on:
   workflow_dispatch:
   workflow_call:
+    secrets:
+      PRISMIUM_CURSEFORGE_API_KEY:
+        required: false
     inputs:
       release-assets:
         description: Build files for a distributable GitHub release
@@ -64,12 +67,14 @@ jobs:
         shell: pwsh
         env:
           PRISMIUM_MSA_CLIENT_ID: ${{ vars.PRISMIUM_MSA_CLIENT_ID }}
+          PRISMIUM_CURSEFORGE_API_KEY: ${{ secrets.PRISMIUM_CURSEFORGE_API_KEY }}
         run: |
           $clientId = $env:PRISMIUM_MSA_CLIENT_ID
           if ($env:PRISM_PREVIEW_MSA_CLIENT_ID) {
             $clientId = $env:PRISM_PREVIEW_MSA_CLIENT_ID
           }
-          cmake --preset ci -DVCPKG_TARGET_TRIPLET=x64-windows -DLauncher_UPDATER_GITHUB_REPO= -DLauncher_BUILD_ARTIFACT= "-DLauncher_MSA_CLIENT_ID:STRING=$clientId"
+          cmake --preset ci -DVCPKG_TARGET_TRIPLET=x64-windows -DLauncher_UPDATER_GITHUB_REPO= -DLauncher_BUILD_ARTIFACT= `
+            "-DLauncher_MSA_CLIENT_ID:STRING=$clientId" "-DLauncher_CURSEFORGE_API_KEY:STRING=$env:PRISMIUM_CURSEFORGE_API_KEY"
 
       - name: Build
         run: cmake --build --preset ci --config Release --parallel -- -k 0

@@ -43,6 +43,8 @@ jobs:
     name: Windows x64
     needs: validate-mode
     uses: ./.github/workflows/fork-windows.yml
+    secrets:
+      PRISMIUM_CURSEFORGE_API_KEY: ${{ secrets.PRISMIUM_CURSEFORGE_API_KEY }}
     with:
       release-assets: true
       private-build: ${{ inputs.private-build || false }}
@@ -84,6 +86,7 @@ jobs:
           CMAKE_OSX_ARCHITECTURES: x86_64;arm64
           MACOSX_DEPLOYMENT_TARGET: '13.0'
           PRISMIUM_MSA_CLIENT_ID: ${{ vars.PRISMIUM_MSA_CLIENT_ID }}
+          PRISMIUM_CURSEFORGE_API_KEY: ${{ secrets.PRISMIUM_CURSEFORGE_API_KEY }}
           PRIVATE_BUILD: ${{ inputs.private-build || false }}
           PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
         run: |
@@ -97,6 +100,7 @@ jobs:
             -DLauncher_UPDATER_GITHUB_REPO= \
             -DLauncher_BUILD_ARTIFACT= \
             -DMACOSX_SPARKLE_UPDATE_FEED_URL= \
+            "-DLauncher_CURSEFORGE_API_KEY:STRING=$PRISMIUM_CURSEFORGE_API_KEY" \
             "-DLauncher_MSA_CLIENT_ID:STRING=$client_id"
 
       - name: Build
